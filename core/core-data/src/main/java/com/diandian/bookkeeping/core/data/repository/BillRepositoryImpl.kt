@@ -248,6 +248,11 @@ class BillRepositoryImpl @Inject constructor(
         createdAt = createdAt,
         updatedAt = updatedAt,
         syncId = syncId,
+        entityId = entityId,
+        mealType = mealType,
+        partySize = partySize,
+        city = city,
+        scene = scene,
     )
 
     private fun Bill.toEntity(ownerUid: String): BillEntity = BillEntity(
@@ -264,6 +269,11 @@ class BillRepositoryImpl @Inject constructor(
         createdAt = createdAt,
         updatedAt = updatedAt,
         syncId = syncId,
+        entityId = entityId,
+        mealType = mealType,
+        partySize = partySize,
+        city = city,
+        scene = scene,
     )
 
     private fun CategoryEntity.toCategoryModel(): Category = Category(

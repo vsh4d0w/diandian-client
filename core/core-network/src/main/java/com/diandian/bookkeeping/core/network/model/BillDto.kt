@@ -40,6 +40,21 @@ data class BillDto(
 
     @SerializedName("sync_id")
     val syncId: String = "",
+
+    @SerializedName("entity_id")
+    val entityId: Long? = null,
+
+    @SerializedName("meal_type")
+    val mealType: Int? = null,
+
+    @SerializedName("party_size")
+    val partySize: Int? = null,
+
+    @SerializedName("city")
+    val city: String? = null,
+
+    @SerializedName("scene")
+    val scene: String? = null,
 ) {
     fun toModel(): Bill = Bill(
         id = id,
@@ -54,6 +69,11 @@ data class BillDto(
         createdAt = createdAt,
         updatedAt = updatedAt,
         syncId = syncId,
+        entityId = entityId,
+        mealType = mealType,
+        partySize = partySize,
+        city = city,
+        scene = scene,
     )
 
     companion object {
@@ -70,6 +90,11 @@ data class BillDto(
             createdAt = bill.createdAt,
             updatedAt = bill.updatedAt,
             syncId = bill.syncId,
+            entityId = bill.entityId,
+            mealType = bill.mealType,
+            partySize = bill.partySize,
+            city = bill.city,
+            scene = bill.scene,
         )
     }
 }

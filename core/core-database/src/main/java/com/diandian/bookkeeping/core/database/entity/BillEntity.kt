@@ -21,4 +21,10 @@ data class BillEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "sync_id") val syncId: String = "",
+    // M1-04 / M2：账单挂实体与消费场景（均可空，兼容历史数据）
+    @ColumnInfo(name = "entity_id") val entityId: Long? = null,
+    @ColumnInfo(name = "meal_type") val mealType: Int? = null,
+    @ColumnInfo(name = "party_size") val partySize: Int? = null,
+    val city: String? = null,
+    val scene: String? = null,
 )

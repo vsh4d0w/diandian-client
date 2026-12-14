@@ -35,6 +35,7 @@ object DatabaseModule {
                 DiandianDatabase.MIGRATION_6_7,
                 DiandianDatabase.MIGRATION_7_8,
                 DiandianDatabase.MIGRATION_8_9,
+                DiandianDatabase.MIGRATION_9_10,
             )
             .build()
     }

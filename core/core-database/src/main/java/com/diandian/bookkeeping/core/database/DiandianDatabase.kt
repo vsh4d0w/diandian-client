@@ -25,7 +25,7 @@ import com.diandian.bookkeeping.core.database.entity.SyncRecordEntity
         LabelEntity::class,
         BillLabelCrossRef::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class DiandianDatabase : RoomDatabase() {
@@ -240,6 +240,64 @@ abstract class DiandianDatabase : RoomDatabase() {
         val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE bills ADD COLUMN exclude_from_income_expense INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // M1-04：账单挂实体与消费场景（均可空）
+                db.execSQL("ALTER TABLE bills ADD COLUMN entity_id INTEGER")
+                db.execSQL("ALTER TABLE bills ADD COLUMN meal_type INTEGER")
+                db.execSQL("ALTER TABLE bills ADD COLUMN party_size INTEGER")
+                db.execSQL("ALTER TABLE bills ADD COLUMN city TEXT")
+                db.execSQL("ALTER TABLE bills ADD COLUMN scene TEXT")
+
+                // M2 预留：实体库（评价与 AI 缓存表）
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS entities (
+                        owner_uid TEXT NOT NULL,
+                        id INTEGER NOT NULL,
+                        name TEXT NOT NULL,
+                        category TEXT NOT NULL DEFAULT '',
+                        address TEXT,
+                        city TEXT,
+                        latitude REAL,
+                        longitude REAL,
+                        rating REAL,
+                        review_count INTEGER NOT NULL DEFAULT 0,
+                        created_at INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL DEFAULT 0,
+                        sync_id TEXT NOT NULL DEFAULT '',
+                        PRIMARY KEY(owner_uid, id)
+                    )"""
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_entities_owner_name ON entities(owner_uid, name)")
+
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS reviews (
+                        owner_uid TEXT NOT NULL,
+                        id INTEGER NOT NULL,
+                        entity_id INTEGER NOT NULL,
+                        bill_id INTEGER,
+                        rating REAL,
+                        content TEXT,
+                        images TEXT,
+                        status INTEGER NOT NULL DEFAULT 0,
+                        created_at INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL DEFAULT 0,
+                        sync_id TEXT NOT NULL DEFAULT '',
+                        PRIMARY KEY(owner_uid, id)
+                    )"""
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_reviews_owner_entity ON reviews(owner_uid, entity_id)")
+
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS ai_cache (
+                        cache_key TEXT PRIMARY KEY NOT NULL,
+                        payload TEXT NOT NULL,
+                        expires_at INTEGER NOT NULL
+                    )"""
+                )
             }
         }
     }

@@ -792,6 +792,7 @@ class SyncManager @Inject constructor(
         note = note, excludeFromIncomeExpense = excludeFromIncomeExpense,
         date = date, createdAt = createdAt, updatedAt = updatedAt,
         syncId = syncId,
+        entityId = entityId, mealType = mealType, partySize = partySize, city = city, scene = scene,
     )
 
     private fun BillDto.toBillEntity(ownerUid: String) = BillEntity(
@@ -801,6 +802,7 @@ class SyncManager @Inject constructor(
         note = note, excludeFromIncomeExpense = excludeFromIncomeExpense,
         date = date, createdAt = createdAt, updatedAt = updatedAt,
         syncId = syncId,
+        entityId = entityId, mealType = mealType, partySize = partySize, city = city, scene = scene,
     )
 
     private fun CategoryEntity.toCategoryDto() = CategoryDto(

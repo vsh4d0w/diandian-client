@@ -13,4 +13,10 @@ data class Bill(
     val createdAt: Long,
     val updatedAt: Long,
     val syncId: String = "",
+    // M1-04 / M2：账单挂实体与消费场景（均可空，兼容历史数据）
+    val entityId: Long? = null,
+    val mealType: Int? = null,
+    val partySize: Int? = null,
+    val city: String? = null,
+    val scene: String? = null,
 )
