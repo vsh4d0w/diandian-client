@@ -70,6 +70,7 @@ fun SettingsScreen(
     onNavigateToExport: () -> Unit,
     onNavigateToAbout: () -> Unit,
     onNavigateToSearch: () -> Unit,
+    onNavigateToEntity: () -> Unit,
     onNavigateToUserProfile: () -> Unit,
     authRepository: AuthRepository,
     modifier: Modifier = Modifier,
@@ -79,6 +80,12 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     val managementItems = listOf(
+        SettingsDestination(
+            icon = Icons.Filled.Search,
+            title = "商家库",
+            subtitle = "搜索商家、查看评价",
+            onClick = onNavigateToEntity,
+        ),
         SettingsDestination(
             icon = Icons.Filled.Search,
             title = "搜索账单",

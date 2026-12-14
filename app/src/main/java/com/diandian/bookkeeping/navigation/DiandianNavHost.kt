@@ -84,6 +84,9 @@ fun DiandianNavHost(
         }
         composable(TopLevelDestination.SETTINGS.route) {
             SettingsScreen(
+                onNavigateToEntity = {
+                    navController.navigate("entity_search")
+                },
                 onNavigateToCategory = {
                     navController.navigate("category_management")
                 },

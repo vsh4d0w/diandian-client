@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 data class EntityDetailUiState(
@@ -20,6 +21,8 @@ data class EntityDetailUiState(
     val reviews: List<Review> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null,
+    val isSubmitting: Boolean = false,
+    val message: String? = null,
 )
 
 /** M2-03：实体详情。 */
@@ -36,6 +39,30 @@ class EntityDetailViewModel @Inject constructor(
 
     init {
         load()
+    }
+
+    fun submitReview(rating: Double, content: String, tags: List<String>) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isSubmitting = true, message = null)
+            repository.createReview(
+                review = Review(
+                    entityId = entityId,
+                    overallRating = rating,
+                    content = content.ifBlank { null },
+                    tags = tags,
+                ),
+                clientMutationId = UUID.randomUUID().toString(),
+            ).onSuccess {
+                _state.value = _state.value.copy(isSubmitting = false, message = "评价已提交")
+                load()
+            }.onFailure {
+                _state.value = _state.value.copy(isSubmitting = false, message = it.message ?: "提交失败")
+            }
+        }
+    }
+
+    fun clearMessage() {
+        _state.value = _state.value.copy(message = null)
     }
 
     fun load() {

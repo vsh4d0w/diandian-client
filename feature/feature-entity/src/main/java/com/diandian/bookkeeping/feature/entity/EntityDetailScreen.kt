@@ -5,12 +5,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,6 +37,18 @@ fun EntityDetailScreen(
     viewModel: EntityDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var showReviewDialog by remember { mutableStateOf(false) }
+
+    if (showReviewDialog) {
+        ReviewDialog(
+            isSubmitting = state.isSubmitting,
+            onDismiss = { showReviewDialog = false },
+            onSubmit = { rating, content, tags ->
+                viewModel.submitReview(rating, content, tags)
+                showReviewDialog = false
+            },
+        )
+    }
 
     SecondaryPageScaffold(
         title = state.entity?.name ?: "商家详情",
@@ -65,6 +85,14 @@ fun EntityDetailScreen(
                     }
                 }
             }
+            item {
+                OutlinedButton(
+                    onClick = { showReviewDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("写评价")
+                }
+            }
             state.summary?.let { summary ->
                 item {
                     Card(
@@ -76,6 +104,9 @@ fun EntityDetailScreen(
                                 "%.1f 分 · %d 条评价".format(summary.avgRating, summary.reviewCount),
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             )
+                            summary.avgPricePerPersonCents?.let {
+                                Text("人均 ¥%.0f".format(it / 100.0))
+                            }
                             if (summary.topTags.isNotEmpty()) {
                                 Text("热门标签：" + summary.topTags.joinToString(" / "))
                             }
@@ -91,6 +122,58 @@ fun EntityDetailScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ReviewDialog(
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (Double, String, List<String>) -> Unit,
+) {
+    var rating by remember { mutableStateOf(5.0) }
+    var content by remember { mutableStateOf("") }
+    var tagsText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("写评价") },
+        text = {
+            Column {
+                Text("综合评分：%.1f".format(rating))
+                Slider(
+                    value = rating.toFloat(),
+                    onValueChange = { rating = (it * 2).toInt() / 2.0 },
+                    valueRange = 1f..5f,
+                    steps = 7,
+                )
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    label = { Text("评价内容（选填，≤500 字）") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = tagsText,
+                    onValueChange = { tagsText = it },
+                    label = { Text("标签（用逗号分隔）") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !isSubmitting,
+                onClick = {
+                    onSubmit(
+                        rating,
+                        content,
+                        tagsText.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() },
+                    )
+                },
+            ) { Text(if (isSubmitting) "提交中…" else "提交") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
 }
 
 @Composable
