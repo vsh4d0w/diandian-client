@@ -11,7 +11,7 @@
 |------|--------|
 | 项目名称 | 点点记账 · 客户端 |
 | 应用类型 | Android 原生应用（Kotlin + Jetpack Compose） |
-| 当前版本 | `v1.7.0`（`versionCode=23`） |
+| 当前版本 | `v1.7.1`（`versionCode=24`） |
 | 包名 | `com.diandian.bookkeeping` |
 | Android 配置 | `minSdk 26` / `targetSdk 35` / `compileSdk 35` |
 | 本地数据库 | Room `version=9` |
@@ -25,7 +25,7 @@
 
 | 维度 | 当前状态 |
 |------|--------|
-| 版本 | `v1.7.0`（versionCode=23） |
+| 版本 | `v1.7.1`（versionCode=24） |
 | 架构 | `app` + 11 个 `feature` + 6 个 `core` 多模块 |
 | 本地数据库 | Room `version=10`（新增实体/评价/ai_cache 表结构，M1-04） |
 | 统计 | 客户端 Room 本地聚合 |
@@ -60,7 +60,7 @@
 
 ### 2.4 迁移进度
 
-- 当前处于 **M6 回归冻结**：M1 已完成（M1-04 待真机）；M2-01～M2-04 功能已完成；M3-01～M3-04 已完成；M4-01/M4-02 服务端群体聚合与 API、M4-03 客户端 `feature-insight` 群体页、M4-04 数据质量报告均已完成；服务端 M5 AI 服务已完成；M6-04 已出签名 Release 包（`v1.7.0`/`vc23`，tag `m6-rc`）；M2/M4 阶段门待 Android 真机视觉验收与截图。
+- 当前处于 **M6/M7 收尾**：M1～M5 全部完成；M6-01 压测、M6-02 部署、M6-04 安全与 Release 已完成，M6-03 截图与论文初稿完成；`v1.7.1`（`versionCode=24`）已修复明文网络策略并发布到服务器（`/download/app-release.apk`）；M7 待论文定稿、导师审阅与答辩。
 - 逐步执行计划与整体进度见同级 `开发计划.md` 的 **§9 进度总表**；每推进一步会同步更新本 README 的「项目现状」。
 
 ---
