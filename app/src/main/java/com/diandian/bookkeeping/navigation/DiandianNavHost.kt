@@ -18,6 +18,7 @@ import com.diandian.bookkeeping.feature.bill.BillScreen
 import com.diandian.bookkeeping.feature.category.CategoryScreen
 import com.diandian.bookkeeping.feature.entity.EntityDetailScreen
 import com.diandian.bookkeeping.feature.entity.EntitySearchScreen
+import com.diandian.bookkeeping.feature.insight.PopulationScreen
 import com.diandian.bookkeeping.feature.home.HomeScreen
 import com.diandian.bookkeeping.feature.home.calendar.CalendarScreen
 import com.diandian.bookkeeping.feature.asset.AssetScreen
@@ -86,6 +87,9 @@ fun DiandianNavHost(
             SettingsScreen(
                 onNavigateToEntity = {
                     navController.navigate("entity_search")
+                },
+                onNavigateToPopulation = {
+                    navController.navigate("population")
                 },
                 onNavigateToCategory = {
                     navController.navigate("category_management")
@@ -249,6 +253,23 @@ fun DiandianNavHost(
                     navController.popBackStack()
                 },
             )
+        }
+        composable(
+            route = "population",
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(ANIM_DURATION),
+                )
+            },
+            popExitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(ANIM_DURATION),
+                )
+            },
+        ) {
+            PopulationScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable(
             route = "entity_search",

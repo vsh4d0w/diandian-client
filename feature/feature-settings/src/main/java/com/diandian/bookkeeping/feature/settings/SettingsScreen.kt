@@ -71,6 +71,7 @@ fun SettingsScreen(
     onNavigateToAbout: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToEntity: () -> Unit,
+    onNavigateToPopulation: () -> Unit,
     onNavigateToUserProfile: () -> Unit,
     authRepository: AuthRepository,
     modifier: Modifier = Modifier,
@@ -85,6 +86,12 @@ fun SettingsScreen(
             title = "商家库",
             subtitle = "搜索商家、查看评价",
             onClick = onNavigateToEntity,
+        ),
+        SettingsDestination(
+            icon = Icons.Filled.Tune,
+            title = "群体分析",
+            subtitle = "城市餐饮偏好与价格带洞察",
+            onClick = onNavigateToPopulation,
         ),
         SettingsDestination(
             icon = Icons.Filled.Search,

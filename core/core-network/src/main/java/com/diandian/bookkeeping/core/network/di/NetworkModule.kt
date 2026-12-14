@@ -5,6 +5,7 @@ import com.diandian.bookkeeping.core.network.api.AuthApi
 import com.diandian.bookkeeping.core.network.api.BillApi
 import com.diandian.bookkeeping.core.network.api.CategoryApi
 import com.diandian.bookkeeping.core.network.api.EntityApi
+import com.diandian.bookkeeping.core.network.api.PopulationApi
 import com.diandian.bookkeeping.core.network.api.SyncApi
 import com.diandian.bookkeeping.core.network.api.UpdateApi
 import com.diandian.bookkeeping.core.network.auth.TokenProvider
@@ -105,4 +106,9 @@ object NetworkModule {
     @Singleton
     fun provideUpdateApi(retrofit: Retrofit): UpdateApi =
         retrofit.create(UpdateApi::class.java)
+
+    @Provides
+    @Singleton
+    fun providePopulationApi(retrofit: Retrofit): PopulationApi =
+        retrofit.create(PopulationApi::class.java)
 }

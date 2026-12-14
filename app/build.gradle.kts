@@ -23,8 +23,8 @@ android {
         applicationId = "com.diandian.bookkeeping"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 22
-        versionName = "1.6.4"
+        versionCode = 23
+        versionName = "1.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -77,6 +77,7 @@ dependencies {
     implementation(project(":feature:feature-auth"))
     implementation(project(":feature:feature-asset"))
     implementation(project(":feature:feature-entity"))
+    implementation(project(":feature:feature-insight"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
