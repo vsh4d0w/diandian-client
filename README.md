@@ -60,7 +60,7 @@
 
 ### 2.4 迁移进度
 
-- 当前处于 **M7 收尾**：M1～M5 全部完成；M6-01 压测、M6-02 部署、M6-04 安全与 Release 已完成，M6-03 截图与论文初稿完成；`v1.7.1`（`versionCode=24`）已修复明文网络策略并发布到服务器（`/download/app-release.apk`）；M7-01 论文已定稿（81 页），M7-02 导师审阅/PPT、M7-03 第 2/3 轮模拟答辩待进行。
+- 当前处于 **M7 收尾**：M1～M5 全部完成；M6-01 压测、M6-02 部署、M6-04 安全与 Release 已完成，M6-03 截图与论文初稿完成；`v1.7.1`（`versionCode=24`）已修复明文网络策略并发布到服务器（`/download/app-release.apk`）；M7-01 论文已定稿（83 页，第二轮评审 P0/P1 已整改），M7-02 导师审阅/PPT、M7-03 第 3 轮与现场彩排待进行。
 - 逐步执行计划与整体进度见同级 `开发计划.md` 的 **§9 进度总表**；每推进一步会同步更新本 README 的「项目现状」。
 
 ---
@@ -103,8 +103,8 @@ adb -s 89RX0EB54 install -r app/build/outputs/apk/debug/app-debug.apk
 | `feature-category` | 分类管理 |
 | `feature-sync` | 云同步状态与手动同步 |
 | `feature-auth` | 登录与注册 |
-| `feature-entity`（规划） | 实体搜索/详情/评价（M2） |
-| `feature-insight`（规划） | 个人/群体洞察、AI 报告（M3–M5） |
+| `feature-entity` | 实体搜索/详情/评价（M2 已实现） |
+| `feature-insight` | 群体洞察（M4 已实现）；AI 报告/推荐页未接入（AI 服务接口可用） |
 
 ---
 
