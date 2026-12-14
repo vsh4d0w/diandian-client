@@ -11,7 +11,7 @@
 |------|--------|
 | 项目名称 | 点点记账 · 客户端 |
 | 应用类型 | Android 原生应用（Kotlin + Jetpack Compose） |
-| 当前版本 | `v1.6.4`（`versionCode=22`） |
+| 当前版本 | `v1.7.0`（`versionCode=23`） |
 | 包名 | `com.diandian.bookkeeping` |
 | Android 配置 | `minSdk 26` / `targetSdk 35` / `compileSdk 35` |
 | 本地数据库 | Room `version=9` |
@@ -25,14 +25,14 @@
 
 | 维度 | 当前状态 |
 |------|--------|
-| 版本 | `v1.6.4`（versionCode=22） |
+| 版本 | `v1.7.0`（versionCode=23） |
 | 架构 | `app` + 11 个 `feature` + 6 个 `core` 多模块 |
 | 本地数据库 | Room `version=10`（新增实体/评价/ai_cache 表结构，M1-04） |
 | 统计 | 客户端 Room 本地聚合 |
 | 云同步 | 仅手动整库快照（本地上传云端 / 云端下载本地），无自动增量 |
 | 服务器地址 | 运行期在「服务器绑定」页填写，默认 `103.236.89.43:9000` |
 | 测试机 | Pixel 3 / Android 12(API 31) / arm64 / 1080×2160 / 3.5GB / 未 root |
-| 构建产物 | `app/build/outputs/apk/release/app-release.apk` |
+| 构建产物 | Release APK：`app/build/outputs/apk/release/app-release.apk`（已签名，6.7 MB，M6-04） |
 
 ### 2.2 已具备能力
 
@@ -60,7 +60,7 @@
 
 ### 2.4 迁移进度
 
-- 当前处于 **M4 群体分析**：M1 已完成（M1-04 待真机）；M2-01～M2-04 功能已完成；M3-01～M3-04 已完成；M4-01/M4-02 服务端群体聚合与 API、M4-03 客户端 `feature-insight` 群体页、M4-04 数据质量报告均已完成（`v1.7.0` 构建通过）；服务端 M5 AI 服务已完成，M2/M4 阶段门待 Android 真机视觉验收与截图。
+- 当前处于 **M6 回归冻结**：M1 已完成（M1-04 待真机）；M2-01～M2-04 功能已完成；M3-01～M3-04 已完成；M4-01/M4-02 服务端群体聚合与 API、M4-03 客户端 `feature-insight` 群体页、M4-04 数据质量报告均已完成；服务端 M5 AI 服务已完成；M6-04 已出签名 Release 包（`v1.7.0`/`vc23`，tag `m6-rc`）；M2/M4 阶段门待 Android 真机视觉验收与截图。
 - 逐步执行计划与整体进度见同级 `开发计划.md` 的 **§9 进度总表**；每推进一步会同步更新本 README 的「项目现状」。
 
 ---
