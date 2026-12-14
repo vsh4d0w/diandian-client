@@ -1,6 +1,7 @@
 # 点点记账 · 客户端（Android）
 
 > 点点记账的 Android 客户端：本地优先、离线可用的个人记账 App，配套服务端见独立仓库 `diandian-server`。
+> 本 README 同时是**客户端项目现状**的唯一说明处（变更时同步更新，见《开发计划》§0.3）。
 
 ---
 
@@ -13,12 +14,56 @@
 | 当前版本 | `v1.6.3`（`versionCode=21`） |
 | 包名 | `com.diandian.bookkeeping` |
 | Android 配置 | `minSdk 26` / `targetSdk 35` / `compileSdk 35` |
-| 本地数据库 | Room |
+| 本地数据库 | Room `version=9` |
 | 编译产物 | Release APK：`app/build/outputs/apk/release/app-release.apk` |
 
 ---
 
-## 二、构建与安装
+## 二、项目现状（截至 2026-12-14）
+
+### 2.1 现状快照
+
+| 维度 | 当前状态 |
+|------|--------|
+| 版本 | `v1.6.3`（versionCode=21） |
+| 架构 | `app` + 10 个 `feature` + 6 个 `core` 多模块 |
+| 本地数据库 | Room `version=9`（尚无实体/评价表） |
+| 统计 | 客户端 Room 本地聚合 |
+| 云同步 | 仅手动整库快照（本地上传云端 / 云端下载本地），无自动增量 |
+| 服务器地址 | 运行期在「服务器绑定」页填写，默认 `103.236.89.43:9000` |
+| 测试机 | Pixel 3 / Android 12(API 31) / arm64 / 1080×2160 / 3.5GB / 未 root |
+| 构建产物 | `app/build/outputs/apk/release/app-release.apk` |
+
+### 2.2 已具备能力
+
+- 支出、收入、转账三类账单的新增 / 编辑 / 删除 / 详情。
+- 首页月度概览、按日分组、月份切换。
+- 资产页：净资产、总资产、总负债、账户余额。
+- 统计页：分类统计、趋势图、年度统计（本地聚合）。
+- 分类、账户自定义 CRUD，默认分类初始化。
+- 关键词搜索、主题/配色、关于页、应用更新。
+- CSV 导入导出。
+- 注册、登录、按用户隔离本地数据（`owner_uid`）、手动云备份（上传/下载整库快照）。
+- 「服务器绑定 / 解绑」页：首次启动填写服务端地址与端口，动态 Base URL。
+
+### 2.3 已知瓶颈 / 待改造
+
+| 方面 | 现状 | 影响 | 改进方向（对应阶段） |
+|------|------|------|----------------------|
+| `Bill` 模型 | 缺 `entityId/mealType/partySize/city/scene` | 无法关联实体、无法按餐段/城市统计 | 增加 5 个可空字段（M1） |
+| Room | `version=9`，无实体/评价表 | 无法离线保存实体与评价 | 升 `version=10` + `MIGRATION_9_10`（M1–M2） |
+| 统计 | 在客户端 Room 聚合 | 无法跨用户统计，大数据量卡顿 | 改服务端分析接口 + 客户端展示（M3–M4） |
+| 实体 / 洞察 | 无 `feature-entity` / `feature-insight` | 无实体页、群体洞察页 | 新增模块（M2–M5） |
+| 云同步 | 仅手动整库快照 | 无自动增量（设计上已关闭，保留快照） | 维持快照语义（M1–M3） |
+
+### 2.4 迁移进度
+
+- 当前处于 **M0 启动**阶段；M1 起进入数据底座改造（Bill 字段、Room v10、服务器绑定、云备份快照）。
+- 逐步执行计划与整体进度见同级 `开发计划.md` 的 **§9 进度总表**；每推进一步会同步更新本 README 的「项目现状」。
+
+---
+
+## 三、构建与安装
 
 ```bash
 # Debug 构建 + 安装到已连接真机（Pixel 3 / serial 89RX0EB54）
@@ -35,7 +80,7 @@ adb -s 89RX0EB54 install -r app/build/outputs/apk/debug/app-debug.apk
 
 ---
 
-## 三、模块划分
+## 四、模块划分
 
 | 模块 | 职责 |
 |------|------|
@@ -56,10 +101,12 @@ adb -s 89RX0EB54 install -r app/build/outputs/apk/debug/app-debug.apk
 | `feature-category` | 分类管理 |
 | `feature-sync` | 云同步状态与手动同步 |
 | `feature-auth` | 登录与注册 |
+| `feature-entity`（规划） | 实体搜索/详情/评价（M2） |
+| `feature-insight`（规划） | 个人/群体洞察、AI 报告（M3–M5） |
 
 ---
 
-## 四、技术栈
+## 五、技术栈
 
 | 层面 | 方案 |
 |------|------|
@@ -77,15 +124,15 @@ adb -s 89RX0EB54 install -r app/build/outputs/apk/debug/app-debug.apk
 
 ---
 
-## 五、数据与同步
+## 六、数据与同步
 
-- 核心表：`bills`、`categories`、`accounts`、`sync_records`，业务表均带 `owner_uid` 做用户隔离。
+- 核心表：`bills`、`categories`、`accounts`、`sync_records`，业务表均带 `owner_uid` 做用户隔离；规划新增实体/评价表（Room v10）。
 - 本地始终是第一落点：所有操作先写 Room，再通过同步推送到云端。
 - 手动同步页面支持「上传到云端」/「从云端下载」两种整库快照操作（对应服务端 `/api/sync/overwrite-cloud` 与 `/api/sync/restore-local`）。
 
 ---
 
-## 六、发版
+## 七、发版
 
 1. 修改 `app/build.gradle.kts` 的 `versionCode` / `versionName`
 2. `./gradlew :app:assembleRelease`
