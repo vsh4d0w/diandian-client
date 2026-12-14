@@ -4,6 +4,7 @@ import com.diandian.bookkeeping.core.network.api.AccountApi
 import com.diandian.bookkeeping.core.network.api.AuthApi
 import com.diandian.bookkeeping.core.network.api.BillApi
 import com.diandian.bookkeeping.core.network.api.CategoryApi
+import com.diandian.bookkeeping.core.network.api.EntityApi
 import com.diandian.bookkeeping.core.network.api.SyncApi
 import com.diandian.bookkeeping.core.network.api.UpdateApi
 import com.diandian.bookkeeping.core.network.auth.TokenProvider
@@ -23,7 +24,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val BASE_URL = "http://47.108.20.162:8088/"
+    private const val BASE_URL = "http://103.236.89.43:9000/"
     private const val TIMEOUT_SECONDS = 30L
     private const val API_KEY = "dd-2026-bookkeeping-secure-key"
 
@@ -69,6 +70,11 @@ object NetworkModule {
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
+
+    @Provides
+    @Singleton
+    fun provideEntityApi(retrofit: Retrofit): EntityApi =
+        retrofit.create(EntityApi::class.java)
 
     @Provides
     @Singleton

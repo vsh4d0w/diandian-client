@@ -8,6 +8,8 @@ import com.diandian.bookkeeping.core.data.repository.AuthRepositoryImpl
 import com.diandian.bookkeeping.core.data.repository.BillRepository
 import com.diandian.bookkeeping.core.data.repository.BillRepositoryImpl
 import com.diandian.bookkeeping.core.data.repository.CategoryRepository
+import com.diandian.bookkeeping.core.data.repository.EntityRepository
+import com.diandian.bookkeeping.core.data.repository.EntityRepositoryImpl
 import com.diandian.bookkeeping.core.data.repository.CategoryRepositoryImpl
 import com.diandian.bookkeeping.core.data.repository.LabelRepository
 import com.diandian.bookkeeping.core.data.repository.LabelRepositoryImpl
@@ -28,6 +30,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindCategoryRepository(impl: CategoryRepositoryImpl): CategoryRepository
+
+    @Binds
+    abstract fun bindEntityRepository(impl: EntityRepositoryImpl): EntityRepository
 
     @Binds
     abstract fun bindAccountRepository(impl: AccountRepositoryImpl): AccountRepository

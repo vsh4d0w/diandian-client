@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material3.AlertDialog
@@ -84,6 +85,7 @@ import com.diandian.bookkeeping.core.ui.theme.appAccentOutline
 import com.diandian.bookkeeping.core.ui.theme.appTintedSurface
 import com.diandian.bookkeeping.core.ui.theme.categoryAccentColor
 import com.diandian.bookkeeping.feature.bill.component.AccountSelector
+import com.diandian.bookkeeping.feature.bill.component.EntityPickerDialog
 import com.diandian.bookkeeping.feature.bill.component.CategoryGrid
 import com.diandian.bookkeeping.feature.bill.component.LabelSelector
 import com.diandian.bookkeeping.feature.bill.component.NumericKeyboard
@@ -114,6 +116,11 @@ fun BillScreen(
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val allLabels by viewModel.allLabels.collectAsStateWithLifecycle()
     val selectedLabelIds by viewModel.selectedLabelIds.collectAsStateWithLifecycle()
+    val selectedEntityName by viewModel.selectedEntityName.collectAsStateWithLifecycle()
+    val mealType by viewModel.mealType.collectAsStateWithLifecycle()
+    val partySize by viewModel.partySize.collectAsStateWithLifecycle()
+    val entitySearchResults by viewModel.entitySearchResults.collectAsStateWithLifecycle()
+    val isSearchingEntity by viewModel.isSearchingEntity.collectAsStateWithLifecycle()
 
     val isTransfer = billType == BillType.TRANSFER
     val selectedAccount = remember(accounts, selectedAccountId) {
@@ -148,6 +155,7 @@ fun BillScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showPrimaryAccountPicker by remember { mutableStateOf(false) }
+    var showEntityPicker by remember { mutableStateOf(false) }
     var isNoteFieldFocused by remember { mutableStateOf(false) }
     val contentBottomPadding by animateDpAsState(
         targetValue = if (isNoteFieldFocused) {
@@ -209,6 +217,15 @@ fun BillScreen(
                 billType = billType,
                 amountInput = amountInput,
                 note = note,
+                entityName = selectedEntityName,
+                mealType = mealType,
+                partySize = partySize,
+                onEntityClick = {
+                    keyboardController?.hide()
+                    focusManager.clearFocus(force = true)
+                    showEntityPicker = true
+                },
+                onEntityClear = viewModel::clearEntity,
                 selectedDate = selectedDate,
                 selectedAccount = selectedAccount,
                 targetAccount = targetAccount,
@@ -277,6 +294,21 @@ fun BillScreen(
             accentColor = billTypeAccentColor(billType),
             onAccountSelected = viewModel::onAccountSelected,
             onDismiss = { showPrimaryAccountPicker = false },
+        )
+    }
+
+    if (showEntityPicker) {
+        EntityPickerDialog(
+            entities = entitySearchResults,
+            isSearching = isSearchingEntity,
+            selectedName = selectedEntityName,
+            mealType = mealType,
+            partySize = partySize,
+            onSearch = viewModel::searchEntities,
+            onSelect = viewModel::selectEntity,
+            onMealTypeChanged = viewModel::onMealTypeChanged,
+            onPartySizeChanged = viewModel::onPartySizeChanged,
+            onDismiss = { showEntityPicker = false },
         )
     }
 
@@ -512,6 +544,11 @@ private fun BillBottomBar(
     billType: BillType,
     amountInput: String,
     note: String,
+    entityName: String?,
+    mealType: Int?,
+    partySize: Int?,
+    onEntityClick: () -> Unit,
+    onEntityClear: () -> Unit,
     selectedDate: Long,
     selectedAccount: Account?,
     targetAccount: Account?,
@@ -570,6 +607,52 @@ private fun BillBottomBar(
                         .background(dividerColor),
                 )
             }
+
+            // Entity row (M2-03)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .clickable(onClick = onEntityClick),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Place,
+                    contentDescription = "关联商家",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(vertical = 10.dp)
+                        .size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = entityName ?: "关联商家（可选）",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (entityName == null) {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                if (entityName != null) {
+                    Text(
+                        text = listOfNotNull(
+                            mealType?.let { com.diandian.bookkeeping.core.model.MealType.label(it) },
+                            partySize?.let { "${it}人" },
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = accentColor,
+                    )
+                    TextButton(onClick = onEntityClear) { Text("清除") }
+                }
+            }
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(dividerColor),
+            )
 
             // Note + Amount inline row
             Row(

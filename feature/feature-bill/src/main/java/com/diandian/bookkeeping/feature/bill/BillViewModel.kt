@@ -8,11 +8,13 @@ import com.diandian.bookkeeping.core.common.DateUtils
 import com.diandian.bookkeeping.core.data.repository.AccountRepository
 import com.diandian.bookkeeping.core.data.repository.BillRepository
 import com.diandian.bookkeeping.core.data.repository.CategoryRepository
+import com.diandian.bookkeeping.core.data.repository.EntityRepository
 import com.diandian.bookkeeping.core.data.repository.LabelRepository
 import com.diandian.bookkeeping.core.model.Account
 import com.diandian.bookkeeping.core.model.Bill
 import com.diandian.bookkeeping.core.model.BillType
 import com.diandian.bookkeeping.core.model.Category
+import com.diandian.bookkeeping.core.model.Entity
 import com.diandian.bookkeeping.core.model.Label
 import com.diandian.bookkeeping.core.ui.component.IconMapper
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,6 +39,7 @@ class BillViewModel @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val labelRepository: LabelRepository,
     accountRepository: AccountRepository,
+    private val entityRepository: EntityRepository,
 ) : ViewModel() {
 
     private val billId: Long = savedStateHandle.get<Long>("billId") ?: -1L
@@ -65,6 +68,24 @@ class BillViewModel @Inject constructor(
 
     private val _excludeFromIncomeExpense = MutableStateFlow(false)
     val excludeFromIncomeExpense: StateFlow<Boolean> = _excludeFromIncomeExpense.asStateFlow()
+
+    private val _selectedEntityId = MutableStateFlow<Long?>(null)
+    val selectedEntityId: StateFlow<Long?> = _selectedEntityId.asStateFlow()
+
+    private val _selectedEntityName = MutableStateFlow<String?>(null)
+    val selectedEntityName: StateFlow<String?> = _selectedEntityName.asStateFlow()
+
+    private val _mealType = MutableStateFlow<Int?>(null)
+    val mealType: StateFlow<Int?> = _mealType.asStateFlow()
+
+    private val _partySize = MutableStateFlow<Int?>(null)
+    val partySize: StateFlow<Int?> = _partySize.asStateFlow()
+
+    private val _entitySearchResults = MutableStateFlow<List<Entity>>(emptyList())
+    val entitySearchResults: StateFlow<List<Entity>> = _entitySearchResults.asStateFlow()
+
+    private val _isSearchingEntity = MutableStateFlow(false)
+    val isSearchingEntity: StateFlow<Boolean> = _isSearchingEntity.asStateFlow()
 
     private val _saveComplete = MutableStateFlow(false)
     val saveComplete: StateFlow<Boolean> = _saveComplete.asStateFlow()
@@ -154,6 +175,14 @@ class BillViewModel @Inject constructor(
             _targetAccountId.value = bill.targetAccountId ?: -1L
             _selectedDate.value = bill.date
             _note.value = bill.note ?: ""
+            _selectedEntityId.value = bill.entityId
+            _mealType.value = bill.mealType
+            _partySize.value = bill.partySize
+            bill.entityId?.let { entityId ->
+                entityRepository.getEntity(entityId).onSuccess { entity ->
+                    _selectedEntityName.value = entity.name
+                }
+            }
             _excludeFromIncomeExpense.value = bill.excludeFromIncomeExpense
             _selectedLabelIds.value = labelRepository.getLabelsForBillOnce(billId)
                 .map { it.id }.toSet()
@@ -265,6 +294,41 @@ class BillViewModel @Inject constructor(
         _note.value = note
     }
 
+    fun searchEntities(query: String) {
+        if (query.isBlank()) {
+            _entitySearchResults.value = emptyList()
+            return
+        }
+        viewModelScope.launch {
+            _isSearchingEntity.value = true
+            entityRepository.search(query, limit = 20)
+                .onSuccess { _entitySearchResults.value = it }
+                .onFailure { _entitySearchResults.value = emptyList() }
+            _isSearchingEntity.value = false
+        }
+    }
+
+    fun selectEntity(entity: Entity) {
+        _selectedEntityId.value = entity.id
+        _selectedEntityName.value = entity.name
+        _entitySearchResults.value = emptyList()
+    }
+
+    fun clearEntity() {
+        _selectedEntityId.value = null
+        _selectedEntityName.value = null
+        _mealType.value = null
+        _partySize.value = null
+    }
+
+    fun onMealTypeChanged(value: Int?) {
+        _mealType.value = value
+    }
+
+    fun onPartySizeChanged(value: Int?) {
+        _partySize.value = value
+    }
+
     fun onExcludeFromIncomeExpenseChanged(exclude: Boolean) {
         if (_billType.value != BillType.TRANSFER) {
             _excludeFromIncomeExpense.value = exclude
@@ -321,6 +385,9 @@ class BillViewModel @Inject constructor(
                             date = _selectedDate.value,
                             note = _note.value.ifBlank { null },
                             excludeFromIncomeExpense = excludeFromIncomeExpense,
+                            entityId = _selectedEntityId.value,
+                            mealType = _mealType.value,
+                            partySize = _partySize.value,
                             updatedAt = now,
                         )
                     )
@@ -336,6 +403,9 @@ class BillViewModel @Inject constructor(
                             date = _selectedDate.value,
                             note = _note.value.ifBlank { null },
                             excludeFromIncomeExpense = excludeFromIncomeExpense,
+                            entityId = _selectedEntityId.value,
+                            mealType = _mealType.value,
+                            partySize = _partySize.value,
                             createdAt = now,
                             updatedAt = now,
                         )

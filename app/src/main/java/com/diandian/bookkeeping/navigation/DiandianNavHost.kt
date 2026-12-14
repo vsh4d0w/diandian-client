@@ -16,6 +16,8 @@ import com.diandian.bookkeeping.feature.asset.AccountBillsScreen
 import com.diandian.bookkeeping.feature.bill.BillDetailScreen
 import com.diandian.bookkeeping.feature.bill.BillScreen
 import com.diandian.bookkeeping.feature.category.CategoryScreen
+import com.diandian.bookkeeping.feature.entity.EntityDetailScreen
+import com.diandian.bookkeeping.feature.entity.EntitySearchScreen
 import com.diandian.bookkeeping.feature.home.HomeScreen
 import com.diandian.bookkeeping.feature.home.calendar.CalendarScreen
 import com.diandian.bookkeeping.feature.asset.AssetScreen
@@ -244,6 +246,48 @@ fun DiandianNavHost(
                     navController.popBackStack()
                 },
             )
+        }
+        composable(
+            route = "entity_search",
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(ANIM_DURATION),
+                )
+            },
+            popExitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(ANIM_DURATION),
+                )
+            },
+        ) {
+            EntitySearchScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onEntityClick = { entityId -> navController.navigate("entity_detail/$entityId") },
+            )
+        }
+        composable(
+            route = "entity_detail/{entityId}",
+            arguments = listOf(
+                navArgument("entityId") {
+                    type = NavType.LongType
+                },
+            ),
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(ANIM_DURATION),
+                )
+            },
+            popExitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(ANIM_DURATION),
+                )
+            },
+        ) {
+            EntityDetailScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable(
             route = "search",
