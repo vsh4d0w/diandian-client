@@ -9,9 +9,16 @@ import com.diandian.bookkeeping.core.network.model.ReviewDto
 import com.diandian.bookkeeping.core.network.model.ReviewSummaryDto
 import javax.inject.Inject
 
+data class EntitySearchPage(
+    val items: List<Entity>,
+    val total: Int,
+)
+
 /** M2-03：实体/评价数据仓库。 */
 interface EntityRepository {
     suspend fun search(query: String, city: String? = null, limit: Int = 20, offset: Int = 0): Result<List<Entity>>
+    suspend fun searchPage(query: String, city: String? = null, limit: Int = 20, offset: Int = 0): Result<EntitySearchPage> =
+        search(query, city, limit, offset).map { EntitySearchPage(items = it, total = it.size) }
     suspend fun getEntity(id: Long): Result<Entity>
     suspend fun getReviews(entityId: Long, limit: Int = 20, offset: Int = 0): Result<List<Review>>
     suspend fun getSummary(entityId: Long): Result<ReviewSummary>
@@ -26,6 +33,15 @@ class EntityRepositoryImpl @Inject constructor(
     override suspend fun search(query: String, city: String?, limit: Int, offset: Int): Result<List<Entity>> =
         runCatching {
             api.searchEntities(query, city, limit, offset).data?.items.orEmpty().map { it.toModel() }
+        }
+
+    override suspend fun searchPage(query: String, city: String?, limit: Int, offset: Int): Result<EntitySearchPage> =
+        runCatching {
+            val response = api.searchEntities(query, city, limit, offset).data
+            EntitySearchPage(
+                items = response?.items.orEmpty().map { it.toModel() },
+                total = response?.total ?: 0,
+            )
         }
 
     override suspend fun getEntity(id: Long): Result<Entity> = runCatching {

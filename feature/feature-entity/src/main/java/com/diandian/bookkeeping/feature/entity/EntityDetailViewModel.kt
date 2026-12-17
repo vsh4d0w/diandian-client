@@ -74,11 +74,12 @@ class EntityDetailViewModel @Inject constructor(
             }
             val summary = repository.getSummary(entityId).getOrNull()
             val reviews = repository.getReviews(entityId, limit = 20).getOrDefault(emptyList())
-            _state.value = EntityDetailUiState(
+            _state.value = _state.value.copy(
                 entity = entity,
                 summary = summary,
                 reviews = reviews,
                 isLoading = false,
+                error = null,
             )
         }
     }

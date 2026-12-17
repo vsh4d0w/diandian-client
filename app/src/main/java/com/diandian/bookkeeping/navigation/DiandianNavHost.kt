@@ -288,7 +288,10 @@ fun DiandianNavHost(
                 )
             },
         ) {
-            PopulationScreen(onNavigateBack = { navController.popBackStack() })
+            PopulationScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onEntityClick = { entityId -> navController.navigate("entity_detail/$entityId") },
+            )
         }
         composable(
             route = "entity_search",

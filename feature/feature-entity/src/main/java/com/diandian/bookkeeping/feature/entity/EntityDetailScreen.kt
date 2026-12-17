@@ -1,17 +1,24 @@
 package com.diandian.bookkeeping.feature.entity
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,15 +26,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.diandian.bookkeeping.core.model.Entity
 import com.diandian.bookkeeping.core.model.Review
+import com.diandian.bookkeeping.core.model.ReviewSummary
 import com.diandian.bookkeeping.core.ui.component.EmptyStateView
-import com.diandian.bookkeeping.core.ui.component.ResponsiveLazyPageContainer
+import com.diandian.bookkeeping.core.ui.component.ResponsivePageContainer
+import com.diandian.bookkeeping.core.ui.component.ResponsiveSectionCard
 import com.diandian.bookkeeping.core.ui.component.SecondaryPageScaffold
+import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceEnd
+import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceStart
 
 /** M2-03：商家详情（含评价摘要）。 */
 @Composable
@@ -51,77 +66,179 @@ fun EntityDetailScreen(
     }
 
     SecondaryPageScaffold(
-        title = state.entity?.name ?: "商家详情",
+        title = "商家详情",
         onNavigateBack = onNavigateBack,
         modifier = modifier,
     ) { padding ->
-        ResponsiveLazyPageContainer(
+        ResponsivePageContainer(
             modifier = Modifier.padding(padding),
             maxContentWidth = 760.dp,
             topPadding = 12.dp,
         ) {
-            state.entity?.let { entity ->
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            val entity = state.entity
+            if (entity == null && state.isLoading) {
+                Text(
+                    text = "正在加载商家信息…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (entity == null) {
+                EmptyStateView(title = "无法打开商家", message = state.error ?: "商家不存在")
+            } else {
+                EntityHeaderCard(entity = entity, summary = state.summary)
+                state.message?.let { message ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(entity.name, style = MaterialTheme.typography.headlineSmall)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                listOfNotNull(entity.city, entity.district, entity.address, entity.category)
-                                    .joinToString(" · "),
+                                text = message,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
                             )
-                            entity.avgPriceCents?.let {
-                                Text(
-                                    "人均 ¥%.0f".format(it / 100.0),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
+                            TextButton(onClick = viewModel::clearMessage) { Text("知道了") }
                         }
                     }
                 }
-            }
-            item {
-                OutlinedButton(
-                    onClick = { showReviewDialog = true },
-                    modifier = Modifier.fillMaxWidth(),
+                ResponsiveSectionCard(
+                    title = "用户评价",
+                    subtitle = reviewSubtitle(state.summary),
+                    headerTrailingContent = {
+                        TextButton(onClick = { showReviewDialog = true }) { Text("写评价") }
+                    },
                 ) {
-                    Text("写评价")
-                }
-            }
-            state.summary?.let { summary ->
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                "%.1f 分 · %d 条评价".format(summary.avgRating, summary.reviewCount),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            )
-                            summary.avgPricePerPersonCents?.let {
-                                Text("人均 ¥%.0f".format(it / 100.0))
-                            }
-                            if (summary.topTags.isNotEmpty()) {
-                                Text("热门标签：" + summary.topTags.joinToString(" / "))
+                    if (state.isLoading) {
+                        Text(
+                            text = "正在加载评价…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else if (state.reviews.isEmpty()) {
+                        Text(
+                            text = "还没有评价，写下第一条真实体验吧。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        state.reviews.forEachIndexed { index, review ->
+                            ReviewRow(review)
+                            if (index != state.reviews.lastIndex) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             }
                         }
                     }
                 }
-            }
-            if (state.reviews.isEmpty() && !state.isLoading) {
-                item { EmptyStateView(message = "暂无评价") }
-            }
-            items(state.reviews, key = { it.id }) { review ->
-                ReviewRow(review)
             }
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EntityHeaderCard(entity: Entity, summary: ReviewSummary?) {
+    val price = summary?.avgPricePerPersonCents ?: entity.avgPriceCents
+    val tags = (entity.tags + summary?.topTags.orEmpty()).distinct().take(5)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                brush = Brush.linearGradient(listOf(appHeroSurfaceStart(), appHeroSurfaceEnd())),
+                shape = RoundedCornerShape(28.dp),
+            )
+            .padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Surface(
+                modifier = Modifier.size(56.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = entityInitial(entity.name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = entity.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = listOfNotNull(entity.category, entity.city, entity.district)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (!entity.address.isNullOrBlank()) {
+            Text(
+                text = "地址：${entity.address}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EntityMetric(label = "评分", value = summary?.let { "%.1f".format(it.avgRating) } ?: "—", modifier = Modifier.weight(1f))
+            EntityMetric(label = "评价", value = summary?.let { "${it.reviewCount} 条" } ?: "—", modifier = Modifier.weight(1f))
+            EntityMetric(label = "人均", value = price?.let { "¥%.0f".format(it / 100.0) } ?: "—", modifier = Modifier.weight(1f))
+        }
+        if (tags.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                tags.forEach { tag ->
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                    ) {
+                        Text(
+                            text = tag,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntityMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+private fun reviewSubtitle(summary: ReviewSummary?): String {
+    if (summary == null || summary.reviewCount == 0) return "暂无评分"
+    return "共 %d 条评价".format(summary.reviewCount)
 }
 
 @Composable
@@ -148,7 +265,7 @@ private fun ReviewDialog(
                 )
                 OutlinedTextField(
                     value = content,
-                    onValueChange = { content = it },
+                    onValueChange = { content = it.take(500) },
                     label = { Text("评价内容（选填，≤500 字）") },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -178,25 +295,43 @@ private fun ReviewDialog(
 
 @Composable
 private fun ReviewRow(review: Review) {
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row {
-                Text("★ %.1f".format(review.overallRating), style = MaterialTheme.typography.titleMedium)
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "★ %.1f".format(review.overallRating),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
+            )
+            review.pricePerPersonCents?.let {
                 Text(
-                    text = review.visitDate ?: "",
+                    text = "人均 ¥%.0f".format(it / 100.0),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 12.dp),
+                    modifier = Modifier.padding(start = 10.dp),
                 )
             }
-            review.content?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            if (review.tags.isNotEmpty()) {
+            Spacer(modifier = Modifier.weight(1f))
+            review.visitDate?.let {
                 Text(
-                    review.tags.joinToString("  "),
+                    text = it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        review.content?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (review.tags.isNotEmpty()) {
+            Text(
+                text = review.tags.joinToString("  ") { "#$it" },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
