@@ -62,6 +62,8 @@ import com.diandian.bookkeeping.core.ui.component.ResponsivePageContentWidth
 import com.diandian.bookkeeping.core.ui.component.topSafeDrawingPadding
 import com.diandian.bookkeeping.core.ui.theme.AppColors
 import com.diandian.bookkeeping.core.ui.theme.MonoAmountFontFamily
+import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceEnd
+import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceStart
 import com.diandian.bookkeeping.core.ui.theme.appOutlineVariant
 import com.diandian.bookkeeping.core.ui.theme.appPageBackgroundEnd
 import com.diandian.bookkeeping.core.ui.theme.appPageBackgroundStart
@@ -160,7 +162,7 @@ private fun HomeContent(
             )
             .topSafeDrawingPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
             ResponsivePageContentWidth {
@@ -260,9 +262,9 @@ private fun MonthlyHeroCard(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
-            .background(palette.heroStart)
-            .border(BorderStroke(1.dp, palette.heroOutline), RoundedCornerShape(32.dp))
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.verticalGradient(listOf(palette.heroStart, palette.heroEnd)))
+            .border(BorderStroke(1.dp, palette.heroOutline), RoundedCornerShape(28.dp))
             .pointerInput(canNavigateNext) {
                 var totalDrag = 0f
                 detectHorizontalDragGestures(
@@ -284,7 +286,7 @@ private fun MonthlyHeroCard(
             },
     ) {
         val compactWidth = maxWidth < 360.dp
-        val contentPadding = if (compactWidth) 18.dp else 22.dp
+        val contentPadding = if (compactWidth) 16.dp else 20.dp
         val amountStyle = if (compactWidth) {
             MaterialTheme.typography.headlineMedium.copy(fontFamily = MonoAmountFontFamily)
         } else {
@@ -293,7 +295,7 @@ private fun MonthlyHeroCard(
 
         Column(
             modifier = Modifier.padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -301,23 +303,17 @@ private fun MonthlyHeroCard(
             ) {
                 Text(
                     text = "账单概览",
-                    style = if (compactWidth) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = palette.heroText,
                     modifier = Modifier.weight(1f),
                 )
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = palette.heroText.copy(alpha = 0.12f),
-                ) {
-                    Text(
-                        text = "左右滑动切换",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = palette.heroText.copy(alpha = 0.88f),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "左右滑动切换",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.heroMutedText,
+                )
+                Spacer(modifier = Modifier.width(4.dp))
                 IconButton(
                     onClick = onToggleAmountVisibility,
                     modifier = Modifier.size(34.dp),
@@ -342,7 +338,7 @@ private fun MonthlyHeroCard(
                     text = homeAmountText(monthlyExpense, isAmountVisible),
                     style = amountStyle,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black,
+                    color = palette.heroText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -351,6 +347,7 @@ private fun MonthlyHeroCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(if (compactWidth) 8.dp else 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 HeroMetricCard(
                     label = "收入",
@@ -360,10 +357,16 @@ private fun MonthlyHeroCard(
                     compact = compactWidth,
                     modifier = Modifier.weight(1f),
                 )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(38.dp)
+                        .background(palette.heroText.copy(alpha = 0.16f)),
+                )
                 HeroMetricCard(
                     label = "结余",
                     amount = homeAmountText(balance, isAmountVisible),
-                    amountColor = Color.Black,
+                    amountColor = palette.heroText,
                     palette = palette,
                     compact = compactWidth,
                     modifier = Modifier.weight(1f),
@@ -393,36 +396,25 @@ private fun HeroMetricCard(
         MaterialTheme.typography.titleMedium.copy(fontFamily = MonoAmountFontFamily)
     }
 
-    Surface(
+    Column(
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        color = palette.heroText.copy(alpha = 0.08f),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = if (compact) 12.dp else 14.dp,
-                    vertical = if (compact) 10.dp else 12.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = label,
-                style = labelStyle,
-                color = palette.heroText.copy(alpha = 0.76f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = amount,
-                style = amountStyle,
-                fontWeight = FontWeight.Bold,
-                color = amountColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            text = label,
+            style = labelStyle,
+            color = palette.heroText.copy(alpha = 0.72f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = amount,
+            style = amountStyle,
+            fontWeight = FontWeight.Bold,
+            color = amountColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -443,7 +435,7 @@ private fun DayBillSectionCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, palette.cardBorder),
         colors = CardDefaults.cardColors(containerColor = palette.cardColor),
     ) {
@@ -451,39 +443,38 @@ private fun DayBillSectionCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Text(
+                    text = section.date.homePrimaryLabel(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.sectionTitle,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = section.date.homeSecondaryLabel(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.subtleText,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                if (dayIncome > 0) {
                     Text(
-                        text = section.date.homePrimaryLabel(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.sectionTitle,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = section.date.homeSecondaryLabel(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.subtleText,
+                        text = "收入 ${homeAmountText(dayIncome, isAmountVisible)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = AppColors.IncomeGreen,
                     )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    if (dayIncome > 0) {
-                        Text(
-                            text = "收入 ${homeAmountText(dayIncome, isAmountVisible)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AppColors.IncomeGreen,
-                        )
-                    }
-                    if (dayExpense > 0) {
-                        Text(
-                            text = "支出 ${homeAmountText(dayExpense, isAmountVisible)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AppColors.ExpenseNeutral,
-                        )
-                    }
+                if (dayIncome > 0 && dayExpense > 0) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                if (dayExpense > 0) {
+                    Text(
+                        text = "支出 ${homeAmountText(dayExpense, isAmountVisible)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.subtleText,
+                    )
                 }
             }
 
@@ -522,6 +513,10 @@ private fun BillListRow(
         val timeText = DateUtils.formatTime(billItem.bill.date)
         if (isNotEmpty()) append(" · ")
         append(timeText)
+        billItem.accountName.takeIf { it.isNotBlank() }?.let { accountName ->
+            append(" · ")
+            append(accountName)
+        }
     }
 
     AppBillListRow(
@@ -533,7 +528,6 @@ private fun BillListRow(
         secondaryText = secondaryText,
         amount = billItem.bill.amount,
         isAmountVisible = isAmountVisible,
-        accountName = billItem.accountName,
         showExcludeFromIncomeExpenseBadge = billItem.bill.excludeFromIncomeExpense,
         labels = billItem.labels,
         semanticsDescription = buildHomeBillRowDescription(
@@ -617,8 +611,8 @@ private fun rememberLedgerHomePalette(): LedgerHomePalette {
     return LedgerHomePalette(
         backgroundTop = appPageBackgroundStart(),
         backgroundBottom = appPageBackgroundEnd(),
-        heroStart = colorScheme.primaryContainer,
-        heroEnd = colorScheme.primaryContainer,
+        heroStart = appHeroSurfaceStart(),
+        heroEnd = appHeroSurfaceEnd(),
         heroOutline = appOutlineVariant(lightAlpha = 0.82f, darkAlpha = 0.72f),
         heroText = colorScheme.onPrimaryContainer,
         heroMutedText = colorScheme.onPrimaryContainer.copy(alpha = 0.74f),
@@ -669,8 +663,8 @@ private fun LocalDate.homePrimaryLabel(): String {
     }
 }
 
-private fun LocalDate.homeSecondaryLabel(): String {
-    val weekday = when (dayOfWeek.value) {
+private fun LocalDate.homeSecondaryLabel(): String =
+    when (dayOfWeek.value) {
         1 -> "周一"
         2 -> "周二"
         3 -> "周三"
@@ -679,9 +673,3 @@ private fun LocalDate.homeSecondaryLabel(): String {
         6 -> "周六"
         else -> "周日"
     }
-    return if (this == LocalDate.now() || this == LocalDate.now().minusDays(1)) {
-        weekday
-    } else {
-        "${format(DateTimeFormatter.ofPattern("yyyy/MM/dd"))}  $weekday"
-    }
-}
