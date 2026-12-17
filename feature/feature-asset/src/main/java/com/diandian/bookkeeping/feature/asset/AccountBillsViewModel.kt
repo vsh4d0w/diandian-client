@@ -16,6 +16,7 @@ import com.diandian.bookkeeping.core.model.Category
 import com.diandian.bookkeeping.core.model.displayName
 import com.diandian.bookkeeping.core.model.resolveCategory
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -25,6 +26,8 @@ import javax.inject.Inject
 data class AccountBillsUiState(
     val account: Account? = null,
     val bills: List<AccountBillListItemUiModel> = emptyList(),
+    val totalCount: Int = 0,
+    val keyword: String = "",
 )
 
 data class AccountBillListItemUiModel(
@@ -48,6 +51,7 @@ class AccountBillsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val accountId: Long = savedStateHandle.get<Long>("accountId") ?: -1L
+    private val _searchKeyword = MutableStateFlow("")
 
     val uiState: StateFlow<AccountBillsUiState> =
         combine(
@@ -55,7 +59,8 @@ class AccountBillsViewModel @Inject constructor(
             billRepository.getAllBills(),
             categoryRepository.getAllCategories(),
             labelRepository.getBillLabelNames(),
-        ) { accounts, bills, categories, labelMap ->
+            _searchKeyword,
+        ) { accounts, bills, categories, labelMap, keyword ->
             val account = accounts.find { it.id == accountId }
             val accountMap = accounts.associateBy { it.id }
             val categoryMap = categories.associateBy { it.id }
@@ -70,11 +75,39 @@ class AccountBillsViewModel @Inject constructor(
                     )
                 }
 
+            val filteredBills = filterAccountBillsByKeyword(relatedBills, keyword)
+
             AccountBillsUiState(
                 account = account,
-                bills = relatedBills,
+                bills = filteredBills,
+                totalCount = relatedBills.size,
+                keyword = keyword,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountBillsUiState())
+
+    fun onSearchKeywordChange(value: String) {
+        _searchKeyword.value = value
+    }
+
+    fun clearSearchKeyword() {
+        _searchKeyword.value = ""
+    }
+}
+
+internal fun filterAccountBillsByKeyword(
+    items: List<AccountBillListItemUiModel>,
+    keyword: String,
+): List<AccountBillListItemUiModel> {
+    val query = keyword.trim()
+    if (query.isEmpty()) return items
+
+    return items.filter { item ->
+        item.primaryText.contains(query, ignoreCase = true) ||
+            item.secondaryText.contains(query, ignoreCase = true) ||
+            item.accountBadgeText.contains(query, ignoreCase = true) ||
+            item.labels.any { it.contains(query, ignoreCase = true) } ||
+            item.bill.note?.contains(query, ignoreCase = true) == true
+    }
 }
 
 private fun Bill.toAccountBillListItem(

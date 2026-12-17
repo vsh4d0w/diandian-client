@@ -9,12 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Card
@@ -23,7 +24,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,11 +40,13 @@ import com.diandian.bookkeeping.core.common.AmountUtils
 import com.diandian.bookkeeping.core.ui.component.IconAvatar
 import com.diandian.bookkeeping.core.ui.component.ResponsivePageContainer
 import com.diandian.bookkeeping.core.ui.component.topSafeDrawingPadding
-import com.diandian.bookkeeping.core.ui.theme.accountIconColors
 import com.diandian.bookkeeping.core.ui.theme.AppColors
 import com.diandian.bookkeeping.core.ui.theme.MonoAmountFontFamily
+import com.diandian.bookkeeping.core.ui.theme.accountIconColors
+import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceEnd
+import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceStart
 import com.diandian.bookkeeping.core.ui.theme.appOutlineVariant
-import com.diandian.bookkeeping.core.ui.theme.appTintedSurface
+import com.diandian.bookkeeping.core.ui.theme.appPageSurface
 
 @Composable
 fun AssetScreen(
@@ -63,7 +65,6 @@ fun AssetScreen(
             netAsset = uiState.netAsset,
             totalAsset = uiState.totalAsset,
             totalLiability = uiState.totalLiability,
-            accountCount = uiState.accounts.size,
             isAmountVisible = uiState.isAmountVisible,
             compactWidth = metrics.compactWidth,
             onToggleAmountVisibility = viewModel::toggleAmountVisibility,
@@ -83,36 +84,20 @@ private fun AssetSummaryCard(
     netAsset: Long,
     totalAsset: Long,
     totalLiability: Long,
-    accountCount: Int,
     isAmountVisible: Boolean,
     compactWidth: Boolean,
     onToggleAmountVisibility: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val heroText = colorScheme.onPrimaryContainer
+    val heroMutedText = heroText.copy(alpha = 0.72f)
     val cardShape = RoundedCornerShape(if (compactWidth) 24.dp else 28.dp)
-    val baseColor = appTintedSurface(
-        tint = colorScheme.primaryContainer,
-        lightAlpha = 0.96f,
-        darkAlpha = 0.82f,
-    )
-    val accentColor = appTintedSurface(
-        tint = colorScheme.primary,
-        lightAlpha = 0.1f,
-        darkAlpha = 0.14f,
-        base = baseColor,
-    )
-    val trailingColor = appTintedSurface(
-        tint = colorScheme.surface,
-        lightAlpha = 0.42f,
-        darkAlpha = 0.18f,
-        base = baseColor,
-    )
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = cardShape,
-        border = BorderStroke(1.dp, appOutlineVariant(lightAlpha = 0.16f, darkAlpha = 0.3f)),
+        border = BorderStroke(1.dp, appOutlineVariant(lightAlpha = 0.82f, darkAlpha = 0.72f)),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -121,67 +106,77 @@ private fun AssetSummaryCard(
                 .fillMaxWidth()
                 .background(
                     brush = Brush.linearGradient(
-                        colors = listOf(accentColor, baseColor, trailingColor),
+                        colors = listOf(appHeroSurfaceStart(), appHeroSurfaceEnd()),
                     ),
                 ),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    Text(
+                        text = "资产概览",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = heroText,
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    IconButton(
+                        onClick = onToggleAmountVisibility,
+                        modifier = Modifier.size(36.dp),
                     ) {
-                        Text(
-                            text = "净资产",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colorScheme.onSurface.copy(alpha = 0.7f),
+                        Icon(
+                            imageVector = if (isAmountVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                            contentDescription = if (isAmountVisible) "隐藏金额" else "显示金额",
+                            tint = heroText,
                         )
-                        Text(
-                            text = if (isAmountVisible) AmountUtils.toDisplayString(netAsset) else "****",
-                            style = if (compactWidth) {
-                                MaterialTheme.typography.headlineSmall.copy(fontFamily = MonoAmountFontFamily)
-                            } else {
-                                MaterialTheme.typography.headlineLarge.copy(fontFamily = MonoAmountFontFamily)
-                            },
-                            fontWeight = FontWeight.Bold,
-                            color = if (netAsset >= 0) colorScheme.onSurface else AppColors.ExpenseNeutral,
-                        )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        AccountCountChip(text = "$accountCount 个账户")
-                        IconButton(onClick = onToggleAmountVisibility) {
-                            Icon(
-                                imageVector = if (isAmountVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                                contentDescription = if (isAmountVisible) "隐藏金额" else "显示金额",
-                                tint = colorScheme.primary,
-                            )
-                        }
                     }
                 }
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "净资产",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = heroMutedText,
+                    )
+                    Text(
+                        text = if (isAmountVisible) AmountUtils.toDisplayString(netAsset) else "****",
+                        style = if (compactWidth) {
+                            MaterialTheme.typography.headlineSmall.copy(fontFamily = MonoAmountFontFamily)
+                        } else {
+                            MaterialTheme.typography.headlineLarge.copy(fontFamily = MonoAmountFontFamily)
+                        },
+                        fontWeight = FontWeight.Bold,
+                        color = if (netAsset >= 0) heroText else AppColors.ExpenseNeutral,
+                    )
+                }
+
+                HorizontalDivider(color = heroText.copy(alpha = 0.14f))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SummaryValue(
-                        label = "资产",
+                        label = "总资产",
                         value = if (isAmountVisible) AmountUtils.toDisplayString(totalAsset) else "****",
                         emphasized = false,
                         compactWidth = compactWidth,
                         modifier = Modifier.weight(1f),
                     )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(34.dp)
+                            .background(heroText.copy(alpha = 0.14f)),
+                    )
                     SummaryValue(
-                        label = "负债",
+                        label = "总负债",
                         value = if (isAmountVisible) AmountUtils.toDisplayString(totalLiability) else "****",
                         emphasized = totalLiability > 0,
                         compactWidth = compactWidth,
@@ -194,32 +189,6 @@ private fun AssetSummaryCard(
 }
 
 @Composable
-private fun AccountCountChip(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(999.dp),
-        color = appTintedSurface(
-            tint = colorScheme.surface,
-            lightAlpha = 0.72f,
-            darkAlpha = 0.28f,
-            base = Color.Transparent,
-        ),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = colorScheme.onSurface.copy(alpha = 0.76f),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-        )
-    }
-}
-
-@Composable
 private fun SummaryValue(
     label: String,
     value: String,
@@ -227,22 +196,22 @@ private fun SummaryValue(
     compactWidth: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
+    val heroText = MaterialTheme.colorScheme.onPrimaryContainer
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = colorScheme.onSurface.copy(alpha = 0.68f),
+            color = heroText.copy(alpha = 0.72f),
         )
         Text(
             text = value,
             style = (if (compactWidth) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge).copy(fontFamily = MonoAmountFontFamily),
             fontWeight = FontWeight.SemiBold,
-            color = if (emphasized) AppColors.ExpenseNeutral else colorScheme.onSurface,
+            color = if (emphasized) AppColors.ExpenseNeutral else heroText,
         )
     }
 }
@@ -258,16 +227,15 @@ private fun FundsAccountCard(
     val colorScheme = MaterialTheme.colorScheme
     val cardShape = RoundedCornerShape(if (compactWidth) 24.dp else 28.dp)
 
-    Card(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = cardShape,
-        border = BorderStroke(1.dp, appOutlineVariant(lightAlpha = 0.12f, darkAlpha = 0.28f)),
-        colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "资金账户",
@@ -275,32 +243,54 @@ private fun FundsAccountCard(
                 fontWeight = FontWeight.SemiBold,
                 color = colorScheme.onSurface,
             )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "${accounts.size} 个账户",
+                style = MaterialTheme.typography.labelMedium,
+                color = colorScheme.onSurfaceVariant,
+            )
+        }
 
-            if (accounts.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 28.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "暂无账户",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colorScheme.onSurfaceVariant,
-                    )
-                }
-            } else {
-                accounts.forEachIndexed { index, item ->
-                    AccountAssetRow(
-                        item = item,
-                        isAmountVisible = isAmountVisible,
-                        compactWidth = compactWidth,
-                        onClick = { onAccountClick(item.account.id) },
-                    )
-                    if (index != accounts.lastIndex) {
-                        HorizontalDivider(
-                            color = colorScheme.outlineVariant.copy(alpha = 0.34f),
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            border = BorderStroke(1.dp, appOutlineVariant(lightAlpha = 0.86f, darkAlpha = 0.68f)),
+            colors = CardDefaults.cardColors(
+                containerColor = appPageSurface(lightAlpha = 0.96f, darkAlpha = 0.9f),
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            ) {
+                if (accounts.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 28.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "暂无账户",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colorScheme.onSurfaceVariant,
                         )
+                    }
+                } else {
+                    accounts.forEachIndexed { index, item ->
+                        AccountAssetRow(
+                            item = item,
+                            isAmountVisible = isAmountVisible,
+                            compactWidth = compactWidth,
+                            onClick = { onAccountClick(item.account.id) },
+                        )
+                        if (index != accounts.lastIndex) {
+                            HorizontalDivider(
+                                color = colorScheme.outlineVariant.copy(alpha = 0.34f),
+                            )
+                        }
                     }
                 }
             }
@@ -327,39 +317,30 @@ private fun AccountAssetRow(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(vertical = if (compactWidth) 12.dp else 14.dp),
+            .padding(vertical = if (compactWidth) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconAvatar(
             iconName = item.account.icon,
             contentDescription = item.account.name,
-            modifier = Modifier
-                .size(if (compactWidth) 42.dp else 46.dp),
+            modifier = Modifier.size(if (compactWidth) 40.dp else 44.dp),
             containerColor = iconColors.containerColor,
             contentColor = iconColors.contentColor,
-            iconSize = 22.dp,
+            iconSize = 20.dp,
             preserveOriginalColorsForDrawable = iconColors.preserveOriginalColorsForDrawable,
         )
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Text(
-            text = item.account.name,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = colorScheme.onSurface,
-        )
-
         Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             Text(
-                text = if (isAmountVisible) AmountUtils.toDisplayString(item.computedBalance) else "****",
-                style = (if (compactWidth) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium).copy(fontFamily = MonoAmountFontFamily),
-                fontWeight = FontWeight.SemiBold,
-                color = if (isPositive) colorScheme.onSurface else AppColors.ExpenseNeutral,
+                text = item.account.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = colorScheme.onSurface,
             )
             Text(
                 text = if (isPositive) "资产" else "负债",
@@ -368,12 +349,20 @@ private fun AccountAssetRow(
             )
         }
 
-        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = if (isAmountVisible) AmountUtils.toDisplayString(item.computedBalance) else "****",
+            style = (if (compactWidth) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium).copy(fontFamily = MonoAmountFontFamily),
+            fontWeight = FontWeight.SemiBold,
+            color = if (isPositive) colorScheme.onSurface else AppColors.ExpenseNeutral,
+        )
+
+        Spacer(modifier = Modifier.width(6.dp))
 
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = "查看账单",
-            tint = colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            modifier = Modifier.size(18.dp),
+            tint = colorScheme.onSurfaceVariant.copy(alpha = 0.66f),
         )
     }
 }
