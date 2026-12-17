@@ -13,7 +13,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.diandian.bookkeeping.core.data.repository.AuthRepository
 import com.diandian.bookkeeping.core.data.settings.ThemePreferences
-import com.diandian.bookkeeping.core.model.ColorScheme
 import com.diandian.bookkeeping.core.model.ThemeMode
 import com.diandian.bookkeeping.core.ui.theme.DiandianTheme
 import com.diandian.bookkeeping.feature.auth.LoginScreen
@@ -54,13 +53,10 @@ class MainActivity : ComponentActivity() {
             val themeMode = themePreferences.themeMode
                 .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
 
-            val colorScheme = themePreferences.colorScheme
-                .collectAsStateWithLifecycle(initialValue = ColorScheme.CHINA_RED)
-
             val isLoggedIn = authRepository.isLoggedIn
                 .collectAsStateWithLifecycle(initialValue = null)
 
-            DiandianTheme(themeMode = themeMode.value, colorScheme = colorScheme.value) {
+            DiandianTheme(themeMode = themeMode.value) {
                 when (isLoggedIn.value) {
                     null -> {
                         // Splash 仍显示，等待状态加载

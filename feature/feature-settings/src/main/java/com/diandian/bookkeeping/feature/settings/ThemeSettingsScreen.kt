@@ -93,7 +93,7 @@ fun ThemeSettingsScreen(
             }
 
             ResponsiveSectionCard(
-                title = "主题配色",
+                title = "主题配色（仅橄榄绿）",
             ) {
                 val colorOptionsPerRow = when {
                     metrics.compactWidth -> 2
@@ -321,16 +321,7 @@ private data class ThemePreviewPalette(
 
 private fun themePreviewPalette(colorScheme: ColorScheme): ThemePreviewPalette {
     val scheme = when (colorScheme) {
-        ColorScheme.CHINA_RED -> ChinaRedLightColorScheme
-        ColorScheme.KLEIN_BLUE -> KleinBlueLightColorScheme
         ColorScheme.OLIVE_GREEN -> OliveGreenLightColorScheme
-        ColorScheme.SCHENBRUNN_YELLOW -> SchenbrunnYellowLightColorScheme
-        ColorScheme.JADE_GREEN -> JadeGreenLightColorScheme
-        ColorScheme.CHERRY_BLOSSOM -> CherryBlossomLightColorScheme
-        ColorScheme.MINT -> MintLightColorScheme
-        ColorScheme.GLACIAL_SILVER -> GlacialSilverLightColorScheme
-        ColorScheme.DANXIA_ORANGE -> DanxiaOrangeLightColorScheme
-        ColorScheme.CELADON_BLUE -> CeladonBlueLightColorScheme
     }
     return ThemePreviewPalette(
         primary = scheme.primary,

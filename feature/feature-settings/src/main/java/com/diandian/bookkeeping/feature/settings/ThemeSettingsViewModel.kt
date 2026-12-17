@@ -23,7 +23,7 @@ class ThemeSettingsViewModel @Inject constructor(
 
     val colorScheme: StateFlow<ColorScheme> =
         themePreferences.colorScheme
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ColorScheme.CHINA_RED)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ColorScheme.OLIVE_GREEN)
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {

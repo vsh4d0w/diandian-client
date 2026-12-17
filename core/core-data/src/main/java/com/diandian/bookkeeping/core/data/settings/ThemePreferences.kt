@@ -33,11 +33,11 @@ class ThemePreferences @Inject constructor(
     }
 
     val colorScheme: Flow<ColorScheme> = context.dataStore.data.map { preferences ->
-        val name = preferences[colorSchemeKey] ?: ColorScheme.CHINA_RED.name
+        val name = preferences[colorSchemeKey] ?: ColorScheme.OLIVE_GREEN.name
         try {
             ColorScheme.valueOf(name)
         } catch (_: IllegalArgumentException) {
-            ColorScheme.CHINA_RED
+            ColorScheme.OLIVE_GREEN
         }
     }
 
