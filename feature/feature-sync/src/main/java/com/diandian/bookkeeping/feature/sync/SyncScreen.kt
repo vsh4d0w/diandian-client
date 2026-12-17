@@ -76,6 +76,7 @@ import java.util.Locale
 @Composable
 fun SyncScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToLogin: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SyncViewModel = hiltViewModel(),
 ) {
@@ -84,6 +85,8 @@ fun SyncScreen(
     val statusSnapshot by viewModel.statusSnapshot.collectAsStateWithLifecycle()
     val lastDecision by viewModel.lastDecision.collectAsStateWithLifecycle()
     val lastAdvancedResult by viewModel.lastAdvancedResult.collectAsStateWithLifecycle()
+    val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
+    val serverConfig by viewModel.serverConfig.collectAsStateWithLifecycle()
 
     SecondaryPageScaffold(
         title = "云同步",
@@ -110,6 +113,27 @@ fun SyncScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
+            item {
+                ResponsivePageContentWidth {
+                    ServerConfigCard(
+                        config = serverConfig,
+                        isLoggedIn = isLoggedIn,
+                        onSave = viewModel::saveServerConfig,
+                        onClear = viewModel::clearServerConfig,
+                        onNavigateToLogin = onNavigateToLogin,
+                    )
+                }
+            }
+
+            if (!isLoggedIn) {
+                item {
+                    ResponsivePageContentWidth {
+                        LocalModeNotice(onNavigateToLogin = onNavigateToLogin)
+                    }
+                }
+            }
+
+            if (isLoggedIn) {
             item {
                 ResponsivePageContentWidth {
                     SyncHeroCard(
@@ -140,6 +164,7 @@ fun SyncScreen(
                         syncState = syncState,
                         statusSnapshot = statusSnapshot,
                         pendingCount = pendingCount,
+                        serverAddress = serverConfig?.address ?: "未配置",
                         palette = palette,
                     )
                 }
@@ -153,6 +178,7 @@ fun SyncScreen(
                         palette = palette,
                     )
                 }
+            }
             }
         }
     }
@@ -646,6 +672,7 @@ private fun SyncStatusOverviewCard(
     syncState: SyncState,
     statusSnapshot: SyncStatusSnapshot,
     pendingCount: Int,
+    serverAddress: String,
     palette: SyncPalette,
     modifier: Modifier = Modifier,
 ) {
@@ -661,6 +688,7 @@ private fun SyncStatusOverviewCard(
     )
     val remoteItems = if (remote == null) {
         listOf(
+            SyncInfoItem("服务器地址", serverAddress),
             SyncInfoItem(
                 label = "云端状态",
                 value = statusSnapshot.remoteErrorMessage ?: "暂未获取云端状态",
@@ -668,7 +696,7 @@ private fun SyncStatusOverviewCard(
         )
     } else {
         listOf(
-            SyncInfoItem("服务器地址", "47.108.20.162:8088"),
+            SyncInfoItem("服务器地址", serverAddress),
             SyncInfoItem("云端数据", if (remote.hasData) "有数据（${remote.counts.totalCount} 条）" else "空"),
             SyncInfoItem("云端版本", "v${remote.serverVersion}"),
             SyncInfoItem("最后写入", if (remote.lastUpdated > 0L) formatTimestamp(remote.lastUpdated) else "暂无"),

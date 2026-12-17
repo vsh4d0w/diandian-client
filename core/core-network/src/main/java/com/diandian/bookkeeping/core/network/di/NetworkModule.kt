@@ -9,6 +9,7 @@ import com.diandian.bookkeeping.core.network.api.PopulationApi
 import com.diandian.bookkeeping.core.network.api.SyncApi
 import com.diandian.bookkeeping.core.network.api.UpdateApi
 import com.diandian.bookkeeping.core.network.auth.TokenProvider
+import com.diandian.bookkeeping.core.network.config.ServerConfigStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,13 +20,15 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
+import java.io.IOException
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val BASE_URL = "http://103.236.89.43:9000/"
+    // Retrofit 只用于建接口；实际请求地址由 serverConfigInterceptor 按用户配置重写。
+    private const val BASE_URL = "http://localhost/"
     private const val TIMEOUT_SECONDS = 30L
     private const val API_KEY = "dd-2026-bookkeeping-secure-key"
 
@@ -41,6 +44,7 @@ object NetworkModule {
     fun provideOkHttpClient(
         loggingInterceptor: HttpLoggingInterceptor,
         tokenProvider: TokenProvider,
+        serverConfigStore: ServerConfigStore,
     ): OkHttpClient {
         val apiKeyInterceptor = Interceptor { chain ->
             val requestBuilder = chain.request().newBuilder()
@@ -54,8 +58,21 @@ object NetworkModule {
             chain.proceed(requestBuilder.build())
         }
 
+        val serverConfigInterceptor = Interceptor { chain ->
+            val config = serverConfigStore.get()
+                ?: throw IOException("尚未配置服务器，请先在“云同步”页面填写服务器 IP 和端口")
+            val request = chain.request()
+            val newUrl = request.url.newBuilder()
+                .scheme("http")
+                .host(config.host)
+                .port(config.port)
+                .build()
+            chain.proceed(request.newBuilder().url(newUrl).build())
+        }
+
         return OkHttpClient.Builder()
             .addInterceptor(apiKeyInterceptor)
+            .addInterceptor(serverConfigInterceptor)
             .addInterceptor(loggingInterceptor)
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)

@@ -59,6 +59,12 @@ class UserScopedLocalDataManager @Inject constructor(
         }
     }
 
+    suspend fun hasLocalBillsForUser(uid: String?): Boolean {
+        val ownerUid = uid?.trim().orEmpty()
+        if (ownerUid.isBlank()) return false
+        return billDao.getAllBillsOnce(ownerUid).isNotEmpty()
+    }
+
     private suspend fun claimUserDataScopeLocked(ownerUid: String) {
         billDao.deleteUnownedDuplicates(ownerUid)
         categoryDao.deleteUnownedDuplicates(ownerUid)

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <!-- 服务器地址由用户在「云同步」页手动填写，允许任意主机使用 HTTP。 -->
+    <base-config cleartextTrafficPermitted="true" />
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">47.108.20.162</domain>
         <domain includeSubdomains="false">103.236.89.43</domain>

@@ -13,6 +13,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.diandian.bookkeeping.feature.account.AccountScreen
 import com.diandian.bookkeeping.feature.asset.AccountBillsScreen
+import com.diandian.bookkeeping.feature.auth.LoginScreen
+import com.diandian.bookkeeping.feature.auth.RegisterScreen
 import com.diandian.bookkeeping.feature.bill.BillDetailScreen
 import com.diandian.bookkeeping.feature.bill.BillScreen
 import com.diandian.bookkeeping.feature.category.CategoryScreen
@@ -118,7 +120,23 @@ fun DiandianNavHost(
                 onNavigateToUserProfile = {
                     navController.navigate("user_profile")
                 },
+                onNavigateToLogin = {
+                    navController.navigate("login")
+                },
                 authRepository = authRepository,
+            )
+        }
+
+        composable("login") {
+            LoginScreen(
+                onNavigateToRegister = { navController.navigate("register") },
+                onLoginSuccess = { navController.popBackStack() },
+            )
+        }
+        composable("register") {
+            RegisterScreen(
+                onNavigateToLogin = { navController.navigate("login") },
+                onRegisterSuccess = { navController.popBackStack() },
             )
         }
 
@@ -252,6 +270,7 @@ fun DiandianNavHost(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
+                onNavigateToLogin = { navController.navigate("login") },
             )
         }
         composable(

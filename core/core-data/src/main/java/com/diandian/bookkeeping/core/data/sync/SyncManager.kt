@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.sync.Mutex
@@ -112,16 +113,25 @@ class SyncManager @Inject constructor(
     suspend fun refreshStatusSnapshot(): SyncStatusSnapshot {
         val ownerUid = userPreferences.getUidSync().normalizedOwnerUid()
         val local = buildLocalStatusSnapshot(ownerUid)
-        val remoteResult = runCatching { fetchRemoteStatusSnapshot() }
-        val remoteErrorMessage = remoteResult.exceptionOrNull()?.let { throwable ->
-            val exception = throwable as? Exception
-                ?: IllegalStateException(throwable.message ?: "获取云端状态失败")
-            Log.w(TAG, "Failed to load remote sync status", exception)
-            resolveErrorMessage(exception)
+        val isLoggedIn = userPreferences.isLoggedIn.first()
+        val remoteResult = if (isLoggedIn) {
+            runCatching { fetchRemoteStatusSnapshot() }
+        } else {
+            null
+        }
+        val remoteErrorMessage = if (!isLoggedIn) {
+            "本地模式：登录后可开启云同步"
+        } else {
+            remoteResult?.exceptionOrNull()?.let { throwable ->
+                val exception = throwable as? Exception
+                    ?: IllegalStateException(throwable.message ?: "获取云端状态失败")
+                Log.w(TAG, "Failed to load remote sync status", exception)
+                resolveErrorMessage(exception)
+            }
         }
         val snapshot = SyncStatusSnapshot(
             local = local,
-            remote = remoteResult.getOrNull(),
+            remote = remoteResult?.getOrNull(),
             remoteErrorMessage = remoteErrorMessage,
         )
         _statusSnapshot.value = snapshot
@@ -293,6 +303,10 @@ class SyncManager @Inject constructor(
     }
 
     suspend fun smartSync(): SmartSyncDecision? {
+        if (!userPreferences.isLoggedIn.first()) {
+            _syncState.value = SyncState.Error("请先登录后再使用云同步")
+            return null
+        }
         if (!syncMutex.tryLock()) return null
         try {
             _syncState.value = SyncState.Syncing
@@ -325,6 +339,10 @@ class SyncManager @Inject constructor(
     }
 
     suspend fun sync(direction: SyncDirection = SyncDirection.BOTH) {
+        if (!userPreferences.isLoggedIn.first()) {
+            _syncState.value = SyncState.Error("请先登录后再使用云同步")
+            return
+        }
         if (!syncMutex.tryLock()) return
         try {
             _syncState.value = SyncState.Syncing

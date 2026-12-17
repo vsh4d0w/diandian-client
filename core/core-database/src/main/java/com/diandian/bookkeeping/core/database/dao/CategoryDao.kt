@@ -54,10 +54,10 @@ interface CategoryDao {
     @Query("SELECT COALESCE(MAX(id), 0) FROM categories WHERE owner_uid = :ownerUid")
     suspend fun getMaxId(ownerUid: String): Long
 
-    @Query("DELETE FROM categories WHERE owner_uid = '' AND EXISTS (SELECT 1 FROM categories AS owned WHERE owned.owner_uid = :ownerUid AND owned.id = categories.id)")
+    @Query("DELETE FROM categories WHERE (owner_uid = '' OR owner_uid = '__local__') AND EXISTS (SELECT 1 FROM categories AS owned WHERE owned.owner_uid = :ownerUid AND owned.id = categories.id)")
     suspend fun deleteUnownedDuplicates(ownerUid: String)
 
-    @Query("UPDATE categories SET owner_uid = :ownerUid WHERE owner_uid = ''")
+    @Query("UPDATE categories SET owner_uid = :ownerUid WHERE owner_uid = '' OR owner_uid = '__local__'")
     suspend fun claimUnownedData(ownerUid: String)
 
     @Query("SELECT * FROM categories WHERE owner_uid = :ownerUid AND (sync_id IS NULL OR sync_id = '')")

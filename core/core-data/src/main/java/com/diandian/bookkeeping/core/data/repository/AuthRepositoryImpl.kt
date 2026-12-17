@@ -61,6 +61,7 @@ class AuthRepositoryImpl @Inject constructor(
             if (response.code == 0 && data != null) {
                 val firstLoginOnThisDevice = !userPreferences.hasSeenUid(data.uid) &&
                     !userScopedLocalDataManager.hasLocalDataForUser(data.uid)
+                val hasLocalBills = userScopedLocalDataManager.hasLocalBillsForUser(UserPreferences.LOCAL_UID)
                 userPreferences.saveLoginInfo(
                     username = data.username,
                     uid = data.uid,
@@ -69,7 +70,11 @@ class AuthRepositoryImpl @Inject constructor(
                     marked = data.marked,
                 )
                 try {
-                    if (firstLoginOnThisDevice) {
+                    if (hasLocalBills) {
+                        // 未登录时记的本地账本属于当前设备，登录后并入该账号并等待同步。
+                        userScopedLocalDataManager.ensureUserDataScope(data.uid)
+                        syncManager.ensureCategoryAndAccountBackfillQueued(data.uid)
+                    } else if (firstLoginOnThisDevice) {
                         val restoredFromServer = syncManager.restoreFromServerForFirstLogin(data.uid)
                         if (!restoredFromServer) {
                             userScopedLocalDataManager.ensureDefaultDataForUser(data.uid)
@@ -105,6 +110,7 @@ class AuthRepositoryImpl @Inject constructor(
             if (response.code == 0) {
                 syncManager.clearLocalData(userPreferences.getUidSync())
                 userPreferences.clear()
+                userScopedLocalDataManager.ensureCurrentUserDataScope()
                 Result.success(Unit)
             } else {
                 Result.failure(Exception(response.message))
@@ -116,5 +122,6 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun logout() {
         userPreferences.clear()
+        userScopedLocalDataManager.ensureCurrentUserDataScope()
     }
 }

@@ -51,10 +51,10 @@ interface AccountDao {
     @Query("SELECT COALESCE(MAX(id), 0) FROM accounts WHERE owner_uid = :ownerUid")
     suspend fun getMaxId(ownerUid: String): Long
 
-    @Query("DELETE FROM accounts WHERE owner_uid = '' AND EXISTS (SELECT 1 FROM accounts AS owned WHERE owned.owner_uid = :ownerUid AND owned.id = accounts.id)")
+    @Query("DELETE FROM accounts WHERE (owner_uid = '' OR owner_uid = '__local__') AND EXISTS (SELECT 1 FROM accounts AS owned WHERE owned.owner_uid = :ownerUid AND owned.id = accounts.id)")
     suspend fun deleteUnownedDuplicates(ownerUid: String)
 
-    @Query("UPDATE accounts SET owner_uid = :ownerUid WHERE owner_uid = ''")
+    @Query("UPDATE accounts SET owner_uid = :ownerUid WHERE owner_uid = '' OR owner_uid = '__local__'")
     suspend fun claimUnownedData(ownerUid: String)
 
     @Query("SELECT * FROM accounts WHERE owner_uid = :ownerUid AND (sync_id IS NULL OR sync_id = '')")

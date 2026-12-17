@@ -73,11 +73,13 @@ fun SettingsScreen(
     onNavigateToEntity: () -> Unit,
     onNavigateToPopulation: () -> Unit,
     onNavigateToUserProfile: () -> Unit,
+    onNavigateToLogin: () -> Unit,
     authRepository: AuthRepository,
     modifier: Modifier = Modifier,
 ) {
     val username by authRepository.currentUsername.collectAsStateWithLifecycle(initialValue = null)
     val avatarUri by authRepository.currentAvatarUri.collectAsStateWithLifecycle(initialValue = null)
+    val isLoggedIn by authRepository.isLoggedIn.collectAsStateWithLifecycle(initialValue = false)
     val scope = rememberCoroutineScope()
 
     val managementItems = listOf(
@@ -151,12 +153,16 @@ fun SettingsScreen(
         maxContentWidth = 760.dp,
         topPadding = 10.dp,
     ) {
-        SettingsProfileCard(
-            username = username,
-            avatarUri = avatarUri,
-            onClick = onNavigateToUserProfile,
-            onLogout = { scope.launch { authRepository.logout() } },
-        )
+        if (isLoggedIn) {
+            SettingsProfileCard(
+                username = username,
+                avatarUri = avatarUri,
+                onClick = onNavigateToUserProfile,
+                onLogout = { scope.launch { authRepository.logout() } },
+            )
+        } else {
+            LocalAccountCard(onClick = onNavigateToLogin)
+        }
 
         ResponsiveSectionCard(
             title = "账本工具",
@@ -168,6 +174,27 @@ fun SettingsScreen(
             title = "个性与数据",
         ) {
             SettingsActionList(items = preferenceItems)
+        }
+    }
+}
+
+@Composable
+private fun LocalAccountCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ResponsiveSectionCard(
+        title = "账号",
+        subtitle = "本地记账模式无需注册登录",
+        modifier = modifier,
+    ) {
+        Text(
+            text = "如需登录账号或使用云同步，请前往登录 / 注册；服务器地址可在云同步页面填写。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onClick) {
+            Text("登录 / 注册")
         }
     }
 }

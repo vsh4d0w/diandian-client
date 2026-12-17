@@ -47,7 +47,7 @@ class UserPreferences @Inject constructor(
     }
 
     val uid: Flow<String?> = context.userDataStore.data.map { prefs ->
-        prefs[uidKey]
+        prefs[uidKey]?.takeIf { it.isNotBlank() } ?: LOCAL_UID
     }
 
     val phone: Flow<String?> = context.userDataStore.data.map { prefs ->
@@ -101,7 +101,7 @@ class UserPreferences @Inject constructor(
 
     fun getUidSync(): String? {
         return runBlocking {
-            context.userDataStore.data.first()[uidKey]
+            context.userDataStore.data.first()[uidKey]?.takeIf { it.isNotBlank() } ?: LOCAL_UID
         }
     }
 
@@ -248,4 +248,9 @@ class UserPreferences @Inject constructor(
     private fun lastPulledServerVersionKey(uid: String) = intPreferencesKey("last_pulled_server_version_$uid")
 
     private fun String?.trimmedUid(): String = this?.trim().orEmpty()
+
+    companion object {
+        /** 未登录时的本地账本 owner_uid，不参与服务器交互。 */
+        const val LOCAL_UID = "__local__"
+    }
 }

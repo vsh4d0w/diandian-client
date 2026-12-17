@@ -33,6 +33,6 @@ interface SyncRecordDao {
     @Query("SELECT COUNT(*) FROM sync_records WHERE owner_uid = :ownerUid AND synced = 0")
     fun getUnsyncedCountFlow(ownerUid: String): Flow<Int>
 
-    @Query("UPDATE sync_records SET owner_uid = :ownerUid WHERE owner_uid = ''")
+    @Query("UPDATE sync_records SET owner_uid = :ownerUid WHERE owner_uid = '' OR owner_uid = '__local__'")
     suspend fun claimUnownedData(ownerUid: String)
 }
