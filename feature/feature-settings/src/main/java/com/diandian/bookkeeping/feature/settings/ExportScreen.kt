@@ -15,12 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
@@ -42,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.diandian.bookkeeping.core.ui.component.ResponsivePageContainer
 import com.diandian.bookkeeping.core.ui.component.ResponsiveSectionCard
 import com.diandian.bookkeeping.core.ui.component.SecondaryPageScaffold
-import com.diandian.bookkeeping.core.ui.component.SettingsInfoRow
 
 @Composable
 fun ExportScreen(
@@ -105,7 +102,7 @@ fun ExportScreen(
 
             ResponsiveSectionCard(
                 title = "导入账单",
-                subtitle = "从外部 CSV 文件恢复或迁移账单数据，重复记录会自动跳过",
+                subtitle = "从外部 CSV 文件恢复或迁移账单数据，缺失的账户会自动创建，重复记录会自动跳过",
             ) {
                 OperationStateCard(
                     state = importState,
@@ -122,30 +119,51 @@ fun ExportScreen(
                 title = "文件要求",
                 subtitle = "导入前请确认文件编码和列顺序符合当前账本格式",
             ) {
-                SettingsInfoRow(
-                    title = "列顺序",
-                    value = "7 列",
-                    subtitle = "日期、类型、分类、账户、目标账户、金额、备注",
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.Filled.TableChart,
-                            contentDescription = null,
-                        )
-                    },
-                )
-                SettingsInfoRow(
-                    title = "编码方式",
-                    value = "UTF-8",
-                    subtitle = "推荐使用常见表格软件打开或编辑，避免中文乱码",
-                    leadingContent = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.TextSnippet,
-                            contentDescription = null,
-                        )
-                    },
-                )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    CsvRequirementItem(
+                        title = "列顺序（共 13 列）",
+                        description = "日期、类型、分类、账户、目标账户、金额(元)、备注、不计入收支、消费场景、餐段、人数、城市、实体ID",
+                    )
+                    CsvRequirementItem(
+                        title = "必填列",
+                        description = "日期、类型、分类、账户、金额(元)；转账必须填写目标账户。",
+                    )
+                    CsvRequirementItem(
+                        title = "填写规则",
+                        description = "日期：yyyy-MM-dd HH:mm；类型：支出/收入/转账；金额(元)最多两位小数；账户按名称匹配，不存在的账户会自动创建。",
+                    )
+                    CsvRequirementItem(
+                        title = "编码与引号",
+                        description = "UTF-8（导出带 BOM）；含逗号、引号或换行的内容请用双引号包裹。",
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun CsvRequirementItem(
+    title: String,
+    description: String,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -383,7 +401,8 @@ private fun OperationStateCard(
                 )
                 Text(
                     text = "共导入 ${state.count} 条账单记录" +
-                        if (state.skipped > 0) "，跳过 ${state.skipped} 条重复记录" else "",
+                        (if (state.skipped > 0) "，跳过 ${state.skipped} 条重复记录" else "") +
+                        (if (state.createdAccounts > 0) "，自动创建 ${state.createdAccounts} 个账户" else ""),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

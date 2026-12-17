@@ -328,7 +328,12 @@ class SyncManager @Inject constructor(
             val syncedAt = executeSmartSync(ownerUid = ownerUid, decision = decision)
             saveLastSyncTime(syncedAt)
             _syncState.value = SyncState.Success(syncedAt)
-            refreshStatusSnapshot()
+            val refreshed = refreshStatusSnapshot()
+            _lastDecision.value = decision.copy(
+                local = refreshed.local,
+                remote = refreshed.remote ?: decision.remote,
+                reason = "已完成：${decision.label}，本机与云端已刷新。",
+            )
             return decision
         } catch (e: Exception) {
             _syncState.value = SyncState.Error(resolveErrorMessage(e))
