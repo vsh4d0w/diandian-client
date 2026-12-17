@@ -1,13 +1,10 @@
 package com.diandian.bookkeeping.feature.category
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,32 +12,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,10 +49,13 @@ import com.diandian.bookkeeping.core.ui.component.MappedIcon
 import com.diandian.bookkeeping.core.ui.component.ResponsivePageContainer
 import com.diandian.bookkeeping.core.ui.component.ResponsiveSectionCard
 import com.diandian.bookkeeping.core.ui.component.SecondaryPageScaffold
-import com.diandian.bookkeeping.core.ui.component.SettingsActionRow
 import com.diandian.bookkeeping.core.ui.theme.AppColors
 import com.diandian.bookkeeping.core.ui.theme.categoryAccentColor
 
+/**
+ * 分类管理：一级分类默认收起，仅保留名称与二级数量；
+ * 新增、编辑、排序、删除收进单个「更多」菜单，展开后才显示二级分类。
+ */
 @Composable
 fun CategoryScreen(
     onNavigateBack: () -> Unit,
@@ -73,19 +74,31 @@ fun CategoryScreen(
     val typeLabel = if (selectedType == BillType.EXPENSE) "支出分类" else "收入分类"
     val primaryCategories = categories.filter { it.isPrimary }
     val secondaryByParent = categories.filter { it.isSecondary }.groupBy { it.parentId }
-    val accentColor = categoryAccentColor(selectedType)
 
     SecondaryPageScaffold(
         title = "分类管理",
         onNavigateBack = onNavigateBack,
         modifier = modifier,
-        showTitle = false,
     ) { padding ->
         ResponsivePageContainer(
             modifier = Modifier.padding(padding),
             maxContentWidth = 760.dp,
             topPadding = 10.dp,
         ) {
+            val selectedIndex = if (selectedType == BillType.EXPENSE) 0 else 1
+            TabRow(selectedTabIndex = selectedIndex) {
+                Tab(
+                    selected = selectedIndex == 0,
+                    onClick = { viewModel.onTypeChanged(BillType.EXPENSE) },
+                    text = { Text("支出") },
+                )
+                Tab(
+                    selected = selectedIndex == 1,
+                    onClick = { viewModel.onTypeChanged(BillType.INCOME) },
+                    text = { Text("收入") },
+                )
+            }
+
             ResponsiveSectionCard(
                 title = typeLabel,
                 headerTrailingContent = {
@@ -100,28 +113,13 @@ fun CategoryScreen(
                     }
                 },
             ) {
-                val selectedIndex = if (selectedType == BillType.EXPENSE) 0 else 1
-
-                TabRow(selectedTabIndex = selectedIndex) {
-                    Tab(
-                        selected = selectedIndex == 0,
-                        onClick = { viewModel.onTypeChanged(BillType.EXPENSE) },
-                        text = { Text("支出") },
-                    )
-                    Tab(
-                        selected = selectedIndex == 1,
-                        onClick = { viewModel.onTypeChanged(BillType.INCOME) },
-                        text = { Text("收入") },
-                    )
-                }
-
                 if (categories.isEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
                             text = "暂无分类",
@@ -129,11 +127,11 @@ fun CategoryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         TextButton(onClick = { viewModel.onShowAddDialog() }) {
-                            Text("立即新增分类")
+                            Text("新增分类")
                         }
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column {
                         primaryCategories.forEachIndexed { index, category ->
                             CategoryPrimaryGroup(
                                 category = category,
@@ -153,6 +151,11 @@ fun CategoryScreen(
                                 onMoveChildUp = { viewModel.moveCategoryUp(it, categories) },
                                 onMoveChildDown = { viewModel.moveCategoryDown(it, categories) },
                             )
+                            if (index != primaryCategories.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                )
+                            }
                         }
                     }
                 }
@@ -220,7 +223,6 @@ fun CategoryScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryPrimaryGroup(
     category: Category,
@@ -242,88 +244,115 @@ private fun CategoryPrimaryGroup(
     modifier: Modifier = Modifier,
 ) {
     val iconColors = categoryIconColors(billType)
+    var menuExpanded by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        SettingsActionRow(
-            title = category.name,
-            subtitle = if (children.isEmpty()) "暂无二级分类" else "${children.size} 个二级分类",
-            onClick = onToggleExpanded,
-            leadingContainerColor = iconColors.containerColor,
-            leadingContentColor = iconColors.contentColor,
-            leadingContent = {
-                MappedIcon(
-                    iconName = category.icon,
-                    contentDescription = category.name,
-                )
-            },
-            trailingContent = {
-                CategoryCountBadge(count = children.size, accentColor = iconColors.contentColor)
-                Icon(
-                    imageVector = Icons.Filled.ExpandMore,
-                    contentDescription = if (expanded) "收起" else "展开",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.rotate(if (expanded) 180f else 0f),
-                )
-            },
-        )
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggleExpanded)
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            CategoryActionChip(
-                label = "新增二级",
-                enabled = true,
-                onClick = onAddChild,
-                accentColor = iconColors.contentColor,
+            CategoryIconBadge(
+                iconName = category.icon,
+                contentDescription = category.name,
+                colors = iconColors,
             )
-            CategoryActionChip(
-                label = "上移",
-                enabled = !isFirst,
-                onClick = onMoveUp,
-                accentColor = iconColors.contentColor,
-            )
-            CategoryActionChip(
-                label = "下移",
-                enabled = !isLast,
-                onClick = onMoveDown,
-                accentColor = iconColors.contentColor,
-            )
-            CategoryActionChip(
-                label = "编辑",
-                enabled = true,
-                onClick = onEdit,
-                accentColor = iconColors.contentColor,
-            )
-            CategoryActionChip(
-                label = "删除",
-                enabled = true,
-                onClick = onDelete,
-                accentColor = MaterialTheme.colorScheme.error,
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = category.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = if (children.isEmpty()) "暂无二级分类" else "${children.size} 个二级分类",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = "「${category.name}」更多操作",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("新增二级分类") },
+                        onClick = {
+                            menuExpanded = false
+                            onAddChild()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("上移") },
+                        enabled = !isFirst,
+                        onClick = {
+                            menuExpanded = false
+                            onMoveUp()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("下移") },
+                        enabled = !isLast,
+                        onClick = {
+                            menuExpanded = false
+                            onMoveDown()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("编辑") },
+                        onClick = {
+                            menuExpanded = false
+                            onEdit()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        },
+                    )
+                }
+            }
+            Icon(
+                imageVector = Icons.Filled.ExpandMore,
+                contentDescription = if (expanded) "收起" else "展开",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(22.dp)
+                    .rotate(if (expanded) 180f else 0f),
             )
         }
 
         if (expanded) {
             if (children.isEmpty()) {
                 Text(
-                    text = "展开后暂无可编辑的二级分类",
+                    text = "暂无二级分类",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 4.dp),
+                    modifier = Modifier.padding(start = 54.dp, top = 2.dp, bottom = 4.dp),
                 )
             } else {
                 Column(
-                    modifier = Modifier.padding(start = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(start = 54.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     children.forEachIndexed { index, child ->
                         CategoryChildRow(
                             category = child,
-                            parentName = category.name,
                             billType = billType,
                             isFirst = index == 0,
                             isLast = index == children.lastIndex,
@@ -335,6 +364,18 @@ private fun CategoryPrimaryGroup(
                     }
                 }
             }
+            TextButton(
+                onClick = onAddChild,
+                modifier = Modifier.padding(start = 42.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("新增二级分类")
+            }
         }
     }
 }
@@ -342,7 +383,6 @@ private fun CategoryPrimaryGroup(
 @Composable
 private fun CategoryChildRow(
     category: Category,
-    parentName: String,
     billType: BillType,
     isFirst: Boolean,
     isLast: Boolean,
@@ -353,101 +393,98 @@ private fun CategoryChildRow(
     modifier: Modifier = Modifier,
 ) {
     val iconColors = categoryIconColors(billType)
+    var menuExpanded by remember { mutableStateOf(false) }
 
-    SettingsActionRow(
-        title = category.name,
-        subtitle = "归属 $parentName",
-        modifier = modifier.fillMaxWidth(),
-        onClick = onEdit,
-        leadingContainerColor = iconColors.containerColor,
-        leadingContentColor = iconColors.contentColor,
-        leadingContent = {
-            MappedIcon(
-                iconName = category.icon,
-                contentDescription = category.name,
-            )
-        },
-        trailingContent = {
-            CategoryInlineAction(
-                icon = Icons.Filled.KeyboardArrowUp,
-                contentDescription = "上移",
-                enabled = !isFirst,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                onClick = onMoveUp,
-            )
-            CategoryInlineAction(
-                icon = Icons.Filled.KeyboardArrowDown,
-                contentDescription = "下移",
-                enabled = !isLast,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                onClick = onMoveDown,
-            )
-            CategoryInlineAction(
-                icon = Icons.Filled.Edit,
-                contentDescription = "编辑",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                onClick = onEdit,
-            )
-            CategoryInlineAction(
-                icon = Icons.Filled.Delete,
-                contentDescription = "删除",
-                tint = MaterialTheme.colorScheme.error,
-                onClick = onDelete,
-            )
-        },
-    )
-}
-
-@Composable
-private fun CategoryCountBadge(
-    count: Int,
-    accentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(999.dp),
-        color = accentColor.copy(alpha = 0.12f),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onEdit)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = if (count == 0) "无二级" else "$count 项",
-            style = MaterialTheme.typography.labelMedium,
-            color = accentColor,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+        CategoryIconBadge(
+            iconName = category.icon,
+            contentDescription = category.name,
+            colors = iconColors,
+            size = 30.dp,
+            iconSize = 17.dp,
         )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = category.name,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            IconButton(
+                onClick = { menuExpanded = true },
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = "「${category.name}」更多操作",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text("编辑") },
+                    onClick = {
+                        menuExpanded = false
+                        onEdit()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("上移") },
+                    enabled = !isFirst,
+                    onClick = {
+                        menuExpanded = false
+                        onMoveUp()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("下移") },
+                    enabled = !isLast,
+                    onClick = {
+                        menuExpanded = false
+                        onMoveDown()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("删除", color = MaterialTheme.colorScheme.error) },
+                    onClick = {
+                        menuExpanded = false
+                        onDelete()
+                    },
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun CategoryInlineAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    tint: Color,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun CategoryIconBadge(
+    iconName: String,
+    contentDescription: String?,
+    colors: CategoryRowIconColors,
+    size: Dp = 42.dp,
+    iconSize: Dp = 22.dp,
 ) {
     Box(
-        modifier = modifier
-            .size(34.dp)
-            .background(
-                color = if (enabled) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.46f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f)
-                },
-                shape = CircleShape,
-            )
-            .then(
-                if (enabled) Modifier.clickable(onClick = onClick) else Modifier,
-            ),
+        modifier = Modifier
+            .size(size)
+            .background(colors.containerColor, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
+        MappedIcon(
+            iconName = iconName,
             contentDescription = contentDescription,
-            modifier = Modifier.size(18.dp),
-            tint = if (enabled) tint else MaterialTheme.colorScheme.outlineVariant,
+            modifier = Modifier.size(iconSize),
+            tint = colors.contentColor,
         )
     }
 }
@@ -459,38 +496,6 @@ private fun categoryIconColors(type: BillType): CategoryRowIconColors {
         containerColor = accentColor.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surface),
         contentColor = if (type == BillType.INCOME) AppColors.IncomeGreen else accentColor,
     )
-}
-
-@Composable
-private fun CategoryActionChip(
-    label: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    accentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    val containerColor = if (enabled) {
-        accentColor.copy(alpha = 0.1f).compositeOver(MaterialTheme.colorScheme.surface)
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
-    }
-    val borderColor = if (enabled) accentColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.outlineVariant
-    val textColor = if (enabled) accentColor else MaterialTheme.colorScheme.outline
-
-    Surface(
-        modifier = modifier
-            .border(1.dp, borderColor, RoundedCornerShape(999.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(999.dp),
-        color = containerColor,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = textColor,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-        )
-    }
 }
 
 private data class CategoryRowIconColors(

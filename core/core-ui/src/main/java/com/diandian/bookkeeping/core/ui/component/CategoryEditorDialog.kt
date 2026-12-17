@@ -1,21 +1,20 @@
 package com.diandian.bookkeeping.core.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.diandian.bookkeeping.core.model.Category
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * 分类编辑弹窗：层级改为下拉选择，去掉大预览卡，直接展示最终效果的轻量预览。
+ */
 @Composable
 fun CategoryEditorDialog(
     title: String,
@@ -54,11 +55,13 @@ fun CategoryEditorDialog(
             } ?: Category.ROOT_PARENT_ID,
         )
     }
+    var parentMenuExpanded by remember { mutableStateOf(false) }
 
     val trimmedName = name.trim()
     val previewName = trimmedName.ifBlank { IconMapper.getIconLabel(selectedIcon.ifBlank { "category" }) }
     val previewIcon = selectedIcon.ifBlank { IconMapper.createTextIcon(previewName) }
     val usingDefaultTextIcon = selectedIcon.isBlank()
+    val selectedParentName = parentCategories.firstOrNull { it.id == selectedParentId }?.name
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -69,7 +72,7 @@ fun CategoryEditorDialog(
                     .fillMaxWidth()
                     .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AppTextField(
                     value = name,
@@ -79,67 +82,83 @@ fun CategoryEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+
                 if (parentCategories.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "分类层级",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilterChip(
-                                selected = selectedParentId == Category.ROOT_PARENT_ID,
-                                onClick = { selectedParentId = Category.ROOT_PARENT_ID },
-                                label = { Text("一级分类") },
-                            )
-                            parentCategories.forEach { parent ->
-                                FilterChip(
-                                    selected = selectedParentId == parent.id,
-                                    onClick = { selectedParentId = parent.id },
-                                    label = { Text(parent.name) },
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(text = "分类层级", style = MaterialTheme.typography.titleSmall)
+                        Box {
+                            TextButton(onClick = { parentMenuExpanded = true }) {
+                                Text(selectedParentName ?: "一级分类")
+                                Icon(
+                                    imageVector = Icons.Filled.ArrowDropDown,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
+                            DropdownMenu(
+                                expanded = parentMenuExpanded,
+                                onDismissRequest = { parentMenuExpanded = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("一级分类") },
+                                    onClick = {
+                                        selectedParentId = Category.ROOT_PARENT_ID
+                                        parentMenuExpanded = false
+                                    },
+                                )
+                                parentCategories.forEach { parent ->
+                                    DropdownMenuItem(
+                                        text = { Text(parent.name) },
+                                        onClick = {
+                                            selectedParentId = parent.id
+                                            parentMenuExpanded = false
+                                        },
+                                    )
+                                }
+                            }
                         }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    IconAvatar(
+                        iconName = previewIcon,
+                        contentDescription = previewName,
+                        modifier = Modifier.size(40.dp),
+                        containerColor = accentColor.copy(alpha = 0.18f),
+                        contentColor = accentColor,
+                        iconSize = 20.dp,
+                        textStyle = MaterialTheme.typography.titleSmall,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = previewName, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            text = if (selectedParentId == Category.ROOT_PARENT_ID) {
-                                "当前将创建或编辑为一级分类"
-                            } else {
-                                "当前将归属到「${parentCategories.firstOrNull { it.id == selectedParentId }?.name}」"
+                            text = when {
+                                usingDefaultTextIcon -> "使用名称首字作图标"
+                                selectedParentName != null -> "归属：$selectedParentName"
+                                else -> "图标：${IconMapper.getIconLabel(previewIcon)}"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                CategoryPreviewCard(
-                    name = previewName,
-                    previewIcon = previewIcon,
-                    usingDefaultTextIcon = usingDefaultTextIcon,
-                    parentName = parentCategories.firstOrNull { it.id == selectedParentId }?.name,
-                    accentColor = accentColor,
-                )
+
                 if (showIconPicker) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = "图标方案",
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                text = "可直接使用图标；名称留空时会自动回退为图标名称",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        Text(text = "图标", style = MaterialTheme.typography.titleSmall)
                         TextButton(
                             onClick = { selectedIcon = "" },
                             enabled = selectedIcon.isNotBlank(),
@@ -176,66 +195,4 @@ fun CategoryEditorDialog(
             }
         },
     )
-}
-
-@Composable
-private fun CategoryPreviewCard(
-    name: String,
-    previewIcon: String,
-    usingDefaultTextIcon: Boolean,
-    parentName: String?,
-    accentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            IconAvatar(
-                iconName = previewIcon,
-                contentDescription = name.ifBlank { "分类图标预览" },
-                modifier = Modifier.size(52.dp),
-                containerColor = accentColor.copy(alpha = 0.22f),
-                contentColor = accentColor,
-                iconSize = 26.dp,
-                textStyle = MaterialTheme.typography.titleMedium,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = name.ifBlank { "未命名分类" },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-                if (!parentName.isNullOrBlank()) {
-                    Text(
-                        text = "归属一级分类：$parentName",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f),
-                    )
-                }
-                Text(
-                    text = if (usingDefaultTextIcon) {
-                        "当前会使用名称首字作为图标"
-                    } else {
-                        "名称留空时会回退为：${IconMapper.getIconLabel(previewIcon)}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f),
-                )
-            }
-        }
-    }
 }
