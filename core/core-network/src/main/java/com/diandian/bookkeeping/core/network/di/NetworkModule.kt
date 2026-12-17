@@ -19,6 +19,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 import java.io.IOException
 import javax.inject.Singleton
@@ -71,6 +72,8 @@ object NetworkModule {
         }
 
         return OkHttpClient.Builder()
+            // 业务 API 直连服务器，不跟随设备的系统代理设置，避免本地调试代理劫持请求。
+            .proxy(Proxy.NO_PROXY)
             .addInterceptor(apiKeyInterceptor)
             .addInterceptor(serverConfigInterceptor)
             .addInterceptor(loggingInterceptor)
