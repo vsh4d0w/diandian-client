@@ -1,10 +1,9 @@
 package com.diandian.bookkeeping.feature.statistics
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,9 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,15 +62,14 @@ import com.diandian.bookkeeping.core.ui.component.EmptyStateView
 import com.diandian.bookkeeping.core.ui.component.IconAvatar
 import com.diandian.bookkeeping.core.ui.component.ResponsivePageContentWidth
 import com.diandian.bookkeeping.core.ui.component.topSafeDrawingPadding
-import com.diandian.bookkeeping.core.ui.theme.AppColors
 import com.diandian.bookkeeping.core.ui.theme.MonoAmountFontFamily
-import com.diandian.bookkeeping.core.ui.theme.appStatisticsAccentSurface
-import com.diandian.bookkeeping.core.ui.theme.appStatisticsChartGuide
-import com.diandian.bookkeeping.core.ui.theme.appStatisticsChipTrack
 import com.diandian.bookkeeping.core.ui.theme.appOutlineVariant
 import com.diandian.bookkeeping.core.ui.theme.appPageBackgroundEnd
 import com.diandian.bookkeeping.core.ui.theme.appPageBackgroundStart
 import com.diandian.bookkeeping.core.ui.theme.appPageSurface
+import com.diandian.bookkeeping.core.ui.theme.appStatisticsAccentSurface
+import com.diandian.bookkeeping.core.ui.theme.appStatisticsChartGuide
+import com.diandian.bookkeeping.core.ui.theme.appStatisticsChipTrack
 import com.diandian.bookkeeping.core.ui.theme.billTypeIconColors
 import kotlin.math.max
 
@@ -107,11 +104,11 @@ fun StatisticsScreen(
             )
             .topSafeDrawingPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
             ResponsivePageContentWidth {
-                StatisticsHeroCard(
+                StatisticsControlsCard(
                     periodLabel = if (selectedTab == StatisticsTab.MONTHLY) monthLabel else yearLabel,
                     selectedTab = selectedTab,
                     selectedType = selectedType,
@@ -128,11 +125,14 @@ fun StatisticsScreen(
             StatisticsTab.MONTHLY -> {
                 item {
                     ResponsivePageContentWidth {
-                        MonthlyOverviewCard(
+                        StatisticsSummaryCard(
+                            selectedTab = selectedTab,
+                            selectedType = selectedType,
                             totalExpense = totalExpense,
                             totalIncome = totalIncome,
                             recentThirtyDayAverage = recentThirtyDayAverage,
-                            selectedType = selectedType,
+                            annualExpense = annualExpense,
+                            annualIncome = annualIncome,
                             palette = palette,
                         )
                     }
@@ -143,7 +143,7 @@ fun StatisticsScreen(
                         ResponsivePageContentWidth {
                             EmptyStatisticsCard(
                                 title = "这个月还没有可统计的数据",
-                                description = "新增账单后，这里会自动展示日趋势和分类占比。",
+                                description = "新增账单后，这里会自动展示日趋势和分类排行。",
                                 palette = palette,
                             )
                         }
@@ -152,7 +152,7 @@ fun StatisticsScreen(
                     if (dailyTotals.isNotEmpty()) {
                         item {
                             ResponsivePageContentWidth {
-                                TrendSectionCard(
+                                StatisticsTrendCard(
                                     dailyTotals = dailyTotals,
                                     daysInMonth = daysInMonth,
                                     selectedType = selectedType,
@@ -165,15 +165,7 @@ fun StatisticsScreen(
                     if (categoryStats.isNotEmpty()) {
                         item {
                             ResponsivePageContentWidth {
-                                CategoryRatioCard(
-                                    categoryStats = categoryStats,
-                                    palette = palette,
-                                )
-                            }
-                        }
-                        item {
-                            ResponsivePageContentWidth {
-                                CategoryBreakdownCard(
+                                CategoryStatisticsCard(
                                     categoryStats = categoryStats,
                                     selectedType = selectedType,
                                     palette = palette,
@@ -185,9 +177,8 @@ fun StatisticsScreen(
                     if (labelStats.isNotEmpty()) {
                         item {
                             ResponsivePageContentWidth {
-                                LabelRankingCard(
+                                LabelStatisticsCard(
                                     labelStats = labelStats,
-                                    selectedType = selectedType,
                                     palette = palette,
                                 )
                             }
@@ -199,10 +190,14 @@ fun StatisticsScreen(
             StatisticsTab.ANNUAL -> {
                 item {
                     ResponsivePageContentWidth {
-                        AnnualOverviewCard(
+                        StatisticsSummaryCard(
+                            selectedTab = selectedTab,
+                            selectedType = selectedType,
+                            totalExpense = totalExpense,
+                            totalIncome = totalIncome,
+                            recentThirtyDayAverage = recentThirtyDayAverage,
                             annualExpense = annualExpense,
                             annualIncome = annualIncome,
-                            selectedType = selectedType,
                             palette = palette,
                         )
                     }
@@ -228,15 +223,6 @@ fun StatisticsScreen(
                             )
                         }
                     }
-                    item {
-                        ResponsivePageContentWidth {
-                            AnnualHighlightCard(
-                                monthlyTotals = monthlyTotals,
-                                selectedType = selectedType,
-                                palette = palette,
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -256,11 +242,10 @@ private data class StatisticsPalette(
     val chipSelectedText: Color,
     val chartGuide: Color,
     val accentSurface: Color,
-    val accentText: Color,
 )
 
 @Composable
-private fun StatisticsHeroCard(
+private fun StatisticsControlsCard(
     periodLabel: String,
     selectedTab: StatisticsTab,
     selectedType: BillType,
@@ -273,23 +258,19 @@ private fun StatisticsHeroCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, palette.cardBorder),
         colors = CardDefaults.cardColors(containerColor = palette.card),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(palette.accentSurface)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onPrevious) {
+                IconButton(onClick = onPrevious, modifier = Modifier.size(38.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                         contentDescription = "上一周期",
@@ -299,12 +280,12 @@ private fun StatisticsHeroCard(
                 Text(
                     text = periodLabel,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = palette.sectionTitle,
                 )
-                IconButton(onClick = onNext) {
+                IconButton(onClick = onNext, modifier = Modifier.size(38.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = "下一周期",
@@ -313,29 +294,35 @@ private fun StatisticsHeroCard(
                 }
             }
 
-            SegmentedControlRow(
-                labels = listOf("支出", "收入"),
-                selectedIndex = if (selectedType == BillType.EXPENSE) 0 else 1,
-                onSelectedIndexChange = { index ->
-                    onTypeChanged(if (index == 0) BillType.EXPENSE else BillType.INCOME)
-                },
-                palette = palette,
-            )
-
-            SegmentedControlRow(
-                labels = listOf("月", "年"),
-                selectedIndex = if (selectedTab == StatisticsTab.MONTHLY) 0 else 1,
-                onSelectedIndexChange = { index ->
-                    onTabChanged(if (index == 0) StatisticsTab.MONTHLY else StatisticsTab.ANNUAL)
-                },
-                palette = palette,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StatisticsSegment(
+                    labels = listOf("支出", "收入"),
+                    selectedIndex = if (selectedType == BillType.EXPENSE) 0 else 1,
+                    onSelectedIndexChange = { index ->
+                        onTypeChanged(if (index == 0) BillType.EXPENSE else BillType.INCOME)
+                    },
+                    palette = palette,
+                    modifier = Modifier.weight(1f),
+                )
+                StatisticsSegment(
+                    labels = listOf("月", "年"),
+                    selectedIndex = if (selectedTab == StatisticsTab.MONTHLY) 0 else 1,
+                    onSelectedIndexChange = { index ->
+                        onTabChanged(if (index == 0) StatisticsTab.MONTHLY else StatisticsTab.ANNUAL)
+                    },
+                    palette = palette,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SegmentedControlRow(
+private fun StatisticsSegment(
     labels: List<String>,
     selectedIndex: Int,
     onSelectedIndexChange: (Int) -> Unit,
@@ -344,12 +331,10 @@ private fun SegmentedControlRow(
 ) {
     Row(
         modifier = modifier
-            .fillMaxWidth()
             .clip(RoundedCornerShape(999.dp))
             .background(palette.chipTrack)
             .selectableGroup()
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(3.dp),
     ) {
         labels.forEachIndexed { index, label ->
             val selected = index == selectedIndex
@@ -358,17 +343,12 @@ private fun SegmentedControlRow(
                     .weight(1f)
                     .clip(RoundedCornerShape(999.dp))
                     .background(if (selected) palette.chipSelected else Color.Transparent)
-                    .border(
-                        border = if (selected) BorderStroke(0.dp, Color.Transparent)
-                        else BorderStroke(1.dp, palette.cardBorder.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(999.dp),
-                    )
-                    .padding(vertical = 10.dp)
                     .selectable(
                         selected = selected,
                         onClick = { onSelectedIndexChange(index) },
                         role = Role.Tab,
-                    ),
+                    )
+                    .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -383,82 +363,107 @@ private fun SegmentedControlRow(
 }
 
 @Composable
-private fun MonthlyOverviewCard(
+private fun StatisticsSummaryCard(
+    selectedTab: StatisticsTab,
+    selectedType: BillType,
     totalExpense: Long,
     totalIncome: Long,
     recentThirtyDayAverage: Long,
-    selectedType: BillType,
+    annualExpense: Long,
+    annualIncome: Long,
     palette: StatisticsPalette,
     modifier: Modifier = Modifier,
 ) {
-    val compact = LocalConfiguration.current.screenWidthDp < 390
-    val selectedTotal = if (selectedType == BillType.EXPENSE) totalExpense else totalIncome
-    val balance = totalIncome - totalExpense
+    val monthly = selectedTab == StatisticsTab.MONTHLY
+    val expense = if (monthly) totalExpense else annualExpense
+    val income = if (monthly) totalIncome else annualIncome
+    val selectedTotal = if (selectedType == BillType.EXPENSE) expense else income
+    val balance = income - expense
     val accentColor = statisticsAccentFor(selectedType)
+    val primaryLabel = when {
+        monthly && selectedType == BillType.EXPENSE -> "本月支出"
+        monthly -> "本月收入"
+        selectedType == BillType.EXPENSE -> "本年支出"
+        else -> "本年收入"
+    }
+    val averageLabel = when {
+        monthly && selectedType == BillType.EXPENSE -> "近30天日均支出"
+        monthly -> "近30天日均收入"
+        selectedType == BillType.EXPENSE -> "月均支出"
+        else -> "月均收入"
+    }
+    val averageValue = if (monthly) recentThirtyDayAverage else selectedTotal / 12
+    val otherLabel = if (selectedType == BillType.EXPENSE) "收入" else "支出"
+    val otherValue = if (selectedType == BillType.EXPENSE) income else expense
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, palette.cardBorder),
         colors = CardDefaults.cardColors(containerColor = palette.card),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (compact) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatisticsMetricCard(
-                        title = if (selectedType == BillType.EXPENSE) "支出金额" else "收入金额",
-                        amount = AmountUtils.toDisplayString(selectedTotal),
-                        accentColor = accentColor,
-                        palette = palette,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = primaryLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = palette.subtleText,
                     )
-                    StatisticsMetricCard(
-                        title = if (selectedType == BillType.EXPENSE) "日均支出" else "日均收入",
-                        amount = AmountUtils.toDisplayString(recentThirtyDayAverage),
-                        accentColor = palette.sectionTitle,
-                        palette = palette,
+                    Text(
+                        text = AmountUtils.toDisplayString(selectedTotal),
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontFamily = MonoAmountFontFamily,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = accentColor,
+                        maxLines = 1,
                     )
                 }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatisticsMetricCard(
-                        title = if (selectedType == BillType.EXPENSE) "支出金额" else "收入金额",
-                        amount = AmountUtils.toDisplayString(selectedTotal),
-                        accentColor = accentColor,
-                        palette = palette,
-                        modifier = Modifier.weight(1f),
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = averageLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.subtleText,
                     )
-                    StatisticsMetricCard(
-                        title = if (selectedType == BillType.EXPENSE) "日均支出" else "日均收入",
-                        amount = AmountUtils.toDisplayString(recentThirtyDayAverage),
-                        accentColor = palette.sectionTitle,
-                        palette = palette,
-                        modifier = Modifier.weight(1f),
+                    Text(
+                        text = AmountUtils.toDisplayString(averageValue),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = MonoAmountFontFamily,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = palette.sectionTitle,
+                        maxLines = 1,
                     )
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MiniSummaryChip(
-                    label = "支出",
-                    amount = AmountUtils.toDisplayString(totalExpense),
-                    amountColor = statisticsAccentFor(BillType.EXPENSE),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(palette.cardBorder.copy(alpha = 0.55f)),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                SummaryInline(
+                    label = otherLabel,
+                    value = AmountUtils.toDisplayString(otherValue),
                     palette = palette,
                     modifier = Modifier.weight(1f),
                 )
-                MiniSummaryChip(
-                    label = "收入",
-                    amount = AmountUtils.toDisplayString(totalIncome),
-                    amountColor = statisticsAccentFor(BillType.INCOME),
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
-                )
-                MiniSummaryChip(
+                SummaryInline(
                     label = "结余",
-                    amount = AmountUtils.toDisplayString(balance),
-                    amountColor = if (balance >= 0) palette.sectionTitle else statisticsAccentFor(BillType.EXPENSE),
+                    value = AmountUtils.toDisplayString(balance),
                     palette = palette,
                     modifier = Modifier.weight(1f),
                 )
@@ -468,73 +473,33 @@ private fun MonthlyOverviewCard(
 }
 
 @Composable
-private fun StatisticsMetricCard(
-    title: String,
-    amount: String,
-    accentColor: Color,
-    palette: StatisticsPalette,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = accentColor.copy(alpha = 0.12f),
-        ),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.18f)),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = palette.subtleText,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = amount,
-                style = MaterialTheme.typography.titleLarge.copy(fontFamily = MonoAmountFontFamily),
-                fontWeight = FontWeight.Bold,
-                color = accentColor,
-            )
-        }
-    }
-}
-
-@Composable
-private fun MiniSummaryChip(
+private fun SummaryInline(
     label: String,
-    amount: String,
-    amountColor: Color,
+    value: String,
     palette: StatisticsPalette,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(palette.accentSurface)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(modifier = modifier) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = palette.subtleText,
         )
-        Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = amount,
-            style = MaterialTheme.typography.titleSmall.copy(fontFamily = MonoAmountFontFamily),
-            fontWeight = FontWeight.Bold,
-            color = amountColor,
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = MonoAmountFontFamily,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = palette.bodyText,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 @Composable
-private fun TrendSectionCard(
+private fun StatisticsTrendCard(
     dailyTotals: List<DailyAmount>,
     daysInMonth: Int,
     selectedType: BillType,
@@ -548,59 +513,41 @@ private fun TrendSectionCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, palette.cardBorder),
         colors = CardDefaults.cardColors(containerColor = palette.card),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "收支趋势",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.sectionTitle,
-                    )
-                }
-
+                Text(
+                    text = "收支趋势",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.sectionTitle,
+                )
                 peakDay?.let {
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = "峰值 ${it.dayOfMonth} 日",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = palette.subtleText,
-                        )
-                        Text(
-                            text = AmountUtils.toDisplayString(it.amount),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = accentColor,
-                        )
-                    }
+                    Text(
+                        text = "峰值 ${it.dayOfMonth} 日 · ${AmountUtils.toDisplayString(it.amount)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accentColor,
+                        textAlign = TextAlign.End,
+                    )
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MiniSummaryChip(
-                    label = "有记录天数",
-                    amount = "$activeDays 天",
-                    amountColor = palette.sectionTitle,
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
-                )
-                MiniSummaryChip(
-                    label = if (selectedType == BillType.EXPENSE) "活跃日均支出" else "活跃日均收入",
-                    amount = AmountUtils.toDisplayString(activeDayAverage),
-                    amountColor = accentColor,
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
+            if (activeDays > 0) {
+                Text(
+                    text = "$activeDays 天有记录 · ${if (selectedType == BillType.EXPENSE) "活跃日均支出" else "活跃日均收入"} ${AmountUtils.toDisplayString(activeDayAverage)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.subtleText,
                 )
             }
 
@@ -612,7 +559,7 @@ private fun TrendSectionCard(
                 fillColor = accentColor.copy(alpha = 0.20f),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(176.dp),
+                    .height(160.dp),
             )
         }
     }
@@ -740,61 +687,7 @@ private fun TrendLineChart(
 }
 
 @Composable
-private fun CategoryRatioCard(
-    categoryStats: List<CategoryStatistic>,
-    palette: StatisticsPalette,
-    modifier: Modifier = Modifier,
-) {
-    val totalAmount = categoryStats.sumOf { it.totalAmount }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
-        border = BorderStroke(1.dp, palette.cardBorder),
-        colors = CardDefaults.cardColors(containerColor = palette.card),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column {
-                    Text(
-                        text = "分类占比",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.sectionTitle,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(palette.accentSurface)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Text(
-                        text = "${categoryStats.size} 类",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = palette.sectionTitle,
-                    )
-                }
-            }
-
-            DonutChart(
-                data = categoryStats.take(6),
-                totalAmount = totalAmount,
-                strokeWidth = 20.dp,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CategoryBreakdownCard(
+private fun CategoryStatisticsCard(
     categoryStats: List<CategoryStatistic>,
     selectedType: BillType,
     palette: StatisticsPalette,
@@ -802,12 +695,12 @@ private fun CategoryBreakdownCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, palette.cardBorder),
         colors = CardDefaults.cardColors(containerColor = palette.card),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -815,30 +708,21 @@ private fun CategoryBreakdownCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "分类排行",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.sectionTitle,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(palette.accentSurface)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Text(
-                        text = "Top ${minOf(categoryStats.size, 8)}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = palette.sectionTitle,
-                    )
-                }
+                Text(
+                    text = "分类排行",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.sectionTitle,
+                )
+                Text(
+                    text = "${categoryStats.size} 类",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.subtleText,
+                )
             }
 
             categoryStats.take(8).forEachIndexed { index, stat ->
-                CategoryBreakdownRow(
+                CategoryStatisticsRow(
                     stat = stat,
                     selectedType = selectedType,
                     rank = index + 1,
@@ -858,7 +742,7 @@ private fun CategoryBreakdownCard(
 }
 
 @Composable
-private fun CategoryBreakdownRow(
+private fun CategoryStatisticsRow(
     stat: CategoryStatistic,
     selectedType: BillType,
     rank: Int,
@@ -868,173 +752,58 @@ private fun CategoryBreakdownRow(
     val progressColor = ChartColors[(rank - 1) % ChartColors.size]
     val iconColors = billTypeIconColors(selectedType)
 
-    Card(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, palette.cardBorder.copy(alpha = 0.58f)),
-        colors = CardDefaults.cardColors(containerColor = palette.accentSurface),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(progressColor.copy(alpha = 0.16f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "TOP $rank",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = progressColor,
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                IconAvatar(
-                    iconName = stat.categoryIcon,
-                    contentDescription = stat.categoryName,
-                    modifier = Modifier.size(40.dp),
-                    containerColor = iconColors.containerColor,
-                    contentColor = iconColors.contentColor,
-                    iconSize = 20.dp,
-                    textStyle = MaterialTheme.typography.titleMedium,
-                )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stat.categoryName,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.bodyText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "占比 ${(stat.percentage * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.subtleText,
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    AmountText(
-                        amount = stat.totalAmount,
-                        type = selectedType.value,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    )
-                    Text(
-                        text = "分类累计",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.subtleText,
-                    )
-                }
-            }
-
-            LinearProgressIndicator(
-                progress = { stat.percentage },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(7.dp)
-                    .clip(RoundedCornerShape(999.dp)),
-                color = progressColor,
-                trackColor = palette.cardBorder.copy(alpha = 0.45f),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = rank.toString(),
+                modifier = Modifier.width(18.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.subtleText,
             )
-        }
-    }
-}
-
-@Composable
-private fun AnnualOverviewCard(
-    annualExpense: Long,
-    annualIncome: Long,
-    selectedType: BillType,
-    palette: StatisticsPalette,
-    modifier: Modifier = Modifier,
-) {
-    val compact = LocalConfiguration.current.screenWidthDp < 390
-    val annualBalance = annualIncome - annualExpense
-    val selectedTotal = if (selectedType == BillType.EXPENSE) annualExpense else annualIncome
-    val monthlyAverage = selectedTotal / 12
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
-        border = BorderStroke(1.dp, palette.cardBorder),
-        colors = CardDefaults.cardColors(containerColor = palette.card),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (compact) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatisticsMetricCard(
-                        title = if (selectedType == BillType.EXPENSE) "年度支出" else "年度收入",
-                        amount = AmountUtils.toDisplayString(selectedTotal),
-                        accentColor = statisticsAccentFor(selectedType),
-                        palette = palette,
-                    )
-                    StatisticsMetricCard(
-                        title = if (selectedType == BillType.EXPENSE) "月均支出" else "月均收入",
-                        amount = AmountUtils.toDisplayString(monthlyAverage),
-                        accentColor = palette.sectionTitle,
-                        palette = palette,
-                    )
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatisticsMetricCard(
-                        title = if (selectedType == BillType.EXPENSE) "年度支出" else "年度收入",
-                        amount = AmountUtils.toDisplayString(selectedTotal),
-                        accentColor = statisticsAccentFor(selectedType),
-                        palette = palette,
-                        modifier = Modifier.weight(1f),
-                    )
-                    StatisticsMetricCard(
-                        title = if (selectedType == BillType.EXPENSE) "月均支出" else "月均收入",
-                        amount = AmountUtils.toDisplayString(monthlyAverage),
-                        accentColor = palette.sectionTitle,
-                        palette = palette,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MiniSummaryChip(
-                    label = "支出",
-                    amount = AmountUtils.toDisplayString(annualExpense),
-                    amountColor = statisticsAccentFor(BillType.EXPENSE),
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
+            IconAvatar(
+                iconName = stat.categoryIcon,
+                contentDescription = stat.categoryName,
+                modifier = Modifier.size(32.dp),
+                containerColor = iconColors.containerColor,
+                contentColor = iconColors.contentColor,
+                iconSize = 16.dp,
+                textStyle = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stat.categoryName,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.bodyText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Column(horizontalAlignment = Alignment.End) {
+                AmountText(
+                    amount = stat.totalAmount,
+                    type = selectedType.value,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 )
-                MiniSummaryChip(
-                    label = "收入",
-                    amount = AmountUtils.toDisplayString(annualIncome),
-                    amountColor = statisticsAccentFor(BillType.INCOME),
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
-                )
-                MiniSummaryChip(
-                    label = "结余",
-                    amount = AmountUtils.toDisplayString(annualBalance),
-                    amountColor = if (annualBalance >= 0) palette.sectionTitle else statisticsAccentFor(BillType.EXPENSE),
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
+                Text(
+                    text = "${(stat.percentage * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.subtleText,
                 )
             }
         }
+        LinearProgressIndicator(
+            progress = { stat.percentage },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(5.dp)
+                .clip(RoundedCornerShape(999.dp)),
+            color = progressColor,
+            trackColor = palette.cardBorder.copy(alpha = 0.45f),
+        )
     }
 }
 
@@ -1046,30 +815,54 @@ private fun AnnualTrendCard(
     modifier: Modifier = Modifier,
 ) {
     val accentColor = statisticsAccentFor(selectedType)
+    val peak = monthlyTotals.maxByOrNull { it.amount }
+    val low = monthlyTotals.minByOrNull { it.amount }
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, palette.cardBorder),
         colors = CardDefaults.cardColors(containerColor = palette.card),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = "月度走势",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = palette.sectionTitle,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "月度走势",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.sectionTitle,
+                )
+                peak?.let {
+                    Text(
+                        text = "最高 ${it.month} 月 · ${AmountUtils.toDisplayString(it.amount)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accentColor,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+            low?.let {
+                Text(
+                    text = "最低 ${it.month} 月 · ${AmountUtils.toDisplayString(it.amount)} · ${monthlyTotals.size} 个月有数据",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.subtleText,
+                )
+            }
             AnnualBarChart(
                 monthlyTotals = monthlyTotals,
                 barColor = accentColor,
                 guideColor = palette.chartGuide,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(184.dp),
+                    .height(168.dp),
             )
         }
     }
@@ -1151,48 +944,44 @@ private fun AnnualBarChart(
 }
 
 @Composable
-private fun AnnualHighlightCard(
-    monthlyTotals: List<MonthlyAmount>,
-    selectedType: BillType,
+private fun LabelStatisticsCard(
+    labelStats: List<LabelStatistic>,
     palette: StatisticsPalette,
     modifier: Modifier = Modifier,
 ) {
-    val peak = monthlyTotals.maxByOrNull { it.amount }
-    val low = monthlyTotals.minByOrNull { it.amount }
-
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, palette.cardBorder),
         colors = CardDefaults.cardColors(containerColor = palette.card),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = if (selectedType == BillType.EXPENSE) "年度高低点" else "年度收入高低点",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = palette.sectionTitle,
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AnnualHighlightItem(
-                    label = "最高月",
-                    month = peak?.month ?: 0,
-                    amount = peak?.amount ?: 0L,
-                    accentColor = statisticsAccentFor(selectedType),
-                    palette = palette,
-                    modifier = Modifier.weight(1f),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "标签排行",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.sectionTitle,
                 )
-                AnnualHighlightItem(
-                    label = "最低月",
-                    month = low?.month ?: 0,
-                    amount = low?.amount ?: 0L,
-                    accentColor = palette.sectionTitle,
+                Text(
+                    text = "${labelStats.size} 个标签",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.subtleText,
+                )
+            }
+
+            labelStats.take(8).forEachIndexed { index, stat ->
+                LabelStatisticsRow(
+                    stat = stat,
+                    rank = index + 1,
                     palette = palette,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -1200,37 +989,57 @@ private fun AnnualHighlightCard(
 }
 
 @Composable
-private fun AnnualHighlightItem(
-    label: String,
-    month: Int,
-    amount: Long,
-    accentColor: Color,
+private fun LabelStatisticsRow(
+    stat: LabelStatistic,
+    rank: Int,
     palette: StatisticsPalette,
     modifier: Modifier = Modifier,
 ) {
+    val progressColor = ChartColors[(rank - 1) % ChartColors.size]
+
     Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .background(palette.accentSurface)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = palette.subtleText,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = if (month > 0) "${month} 月" else "--",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = palette.sectionTitle,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = AmountUtils.toDisplayString(amount),
-            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = MonoAmountFontFamily),
-            color = accentColor,
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = rank.toString(),
+                modifier = Modifier.width(18.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.subtleText,
+            )
+            Text(
+                text = stat.labelName,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.bodyText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${(stat.percentage * 100).toInt()}%",
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.subtleText,
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = AmountUtils.toDisplayString(stat.totalAmount),
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontFamily = MonoAmountFontFamily,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = palette.bodyText,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { stat.percentage },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(5.dp)
+                .clip(RoundedCornerShape(999.dp)),
+            color = progressColor,
+            trackColor = palette.cardBorder.copy(alpha = 0.45f),
         )
     }
 }
@@ -1244,12 +1053,12 @@ private fun EmptyStatisticsCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, palette.cardBorder),
         colors = CardDefaults.cardColors(containerColor = palette.card),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 26.dp),
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1285,7 +1094,6 @@ private fun rememberStatisticsPalette(): StatisticsPalette {
         chipSelectedText = scheme.onPrimary,
         chartGuide = appStatisticsChartGuide(),
         accentSurface = appStatisticsAccentSurface(),
-        accentText = scheme.onPrimaryContainer,
     )
 }
 
@@ -1320,138 +1128,4 @@ private fun buildAnnualBarChartDescription(
         "最高月份是 ${it.month} 月，金额 ${AmountUtils.toDisplayString(it.amount)}"
     }.orEmpty()
     return "年度月度柱状图，共 ${monthlyTotals.size} 个月有数据，总金额 ${AmountUtils.toDisplayString(total)}。$peakText"
-}
-
-@Composable
-private fun LabelRankingCard(
-    labelStats: List<LabelStatistic>,
-    selectedType: BillType,
-    palette: StatisticsPalette,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
-        border = BorderStroke(1.dp, palette.cardBorder),
-        colors = CardDefaults.cardColors(containerColor = palette.card),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "标签排行",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.sectionTitle,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(palette.accentSurface)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Text(
-                        text = "${labelStats.size} 个标签",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = palette.sectionTitle,
-                    )
-                }
-            }
-
-            labelStats.take(8).forEachIndexed { index, stat ->
-                LabelRankingRow(
-                    stat = stat,
-                    rank = index + 1,
-                    palette = palette,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LabelRankingRow(
-    stat: LabelStatistic,
-    rank: Int,
-    palette: StatisticsPalette,
-    modifier: Modifier = Modifier,
-) {
-    val progressColor = ChartColors[(rank - 1) % ChartColors.size]
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, palette.cardBorder.copy(alpha = 0.58f)),
-        colors = CardDefaults.cardColors(containerColor = palette.accentSurface),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(progressColor.copy(alpha = 0.16f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "TOP $rank",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = progressColor,
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stat.labelName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = "${(stat.percentage * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.subtleText,
-                    )
-                }
-
-                Text(
-                    text = AmountUtils.toDisplayString(stat.totalAmount),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = MonoAmountFontFamily,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.cardBorder.copy(alpha = 0.2f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(stat.percentage.coerceIn(0f, 1f))
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(progressColor),
-                )
-            }
-        }
-    }
 }
