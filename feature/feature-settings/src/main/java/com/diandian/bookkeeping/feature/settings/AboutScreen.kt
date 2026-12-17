@@ -84,7 +84,7 @@ fun AboutScreen(
         title = "关于",
         onNavigateBack = onNavigateBack,
         modifier = modifier,
-        showTitle = false,
+        showTitle = true,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         ResponsivePageContainer(
@@ -92,10 +92,6 @@ fun AboutScreen(
             maxContentWidth = 720.dp,
             topPadding = 10.dp,
         ) {
-            AboutHeroCard(
-                versionName = uiState.currentVersionName,
-            )
-
             ResponsiveSectionCard(
                 title = "应用更新",
             ) {
@@ -104,51 +100,6 @@ fun AboutScreen(
                     onCheckUpdate = viewModel::checkForUpdate,
                     onDownloadUpdate = viewModel::downloadUpdate,
                     onInstallUpdate = viewModel::installUpdate,
-                )
-            }
-
-            ResponsiveSectionCard(
-                title = "功能介绍",
-            ) {
-                AboutFeatureRow(
-                    icon = Icons.Filled.AccountBalanceWallet,
-                    title = "记账",
-                    description = "支持支出、收入、转账三种账单类型，自定义分类和标签",
-                )
-                AboutFeatureRow(
-                    icon = Icons.Filled.CalendarMonth,
-                    title = "日历",
-                    description = "按日期查看每日收支净值和账单详情",
-                )
-                AboutFeatureRow(
-                    icon = Icons.Filled.BarChart,
-                    title = "统计",
-                    description = "月度/年度收支统计，分类排行和趋势分析",
-                )
-                AboutFeatureRow(
-                    icon = Icons.Filled.Category,
-                    title = "分类与账户",
-                    description = "自定义收支分类和多账户管理，支持资产负债概览",
-                )
-                AboutFeatureRow(
-                    icon = Icons.Filled.Search,
-                    title = "搜索",
-                    description = "按关键词快速检索账单，并支持进入账户相关账单页",
-                )
-                AboutFeatureRow(
-                    icon = Icons.Filled.CloudSync,
-                    title = "云同步",
-                    description = "支持智能同步，本机数据与云端安全同步",
-                )
-                AboutFeatureRow(
-                    icon = Icons.Filled.ImportExport,
-                    title = "数据导入/导出",
-                    description = "支持 CSV 格式备份与恢复",
-                )
-                AboutFeatureRow(
-                    icon = Icons.Filled.Palette,
-                    title = "主题设置",
-                    description = "多种配色主题，支持明暗模式切换",
                 )
             }
         }

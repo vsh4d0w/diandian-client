@@ -1,22 +1,18 @@
 package com.diandian.bookkeeping.feature.settings
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ImportExport
@@ -24,42 +20,35 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.diandian.bookkeeping.core.data.repository.AuthRepository
 import com.diandian.bookkeeping.core.ui.component.ResponsivePageContainer
 import com.diandian.bookkeeping.core.ui.component.ResponsiveSectionCard
-import com.diandian.bookkeeping.core.ui.component.SettingsActionRow
 import com.diandian.bookkeeping.core.ui.component.topSafeDrawingPadding
-import com.diandian.bookkeeping.core.ui.theme.BrandTitleStyle
-import com.diandian.bookkeeping.core.ui.theme.appOutlineVariant
 import kotlinx.coroutines.launch
 
 private data class SettingsDestination(
     val icon: ImageVector,
     val title: String,
-    val subtitle: String,
     val onClick: () -> Unit,
 )
 
+/**
+ * 设置首页：保留高频入口，使用纯文字分组和紧凑行，不再为每项重复说明卡片。
+ */
 @Composable
 fun SettingsScreen(
     onNavigateToCategory: () -> Unit,
@@ -82,70 +71,21 @@ fun SettingsScreen(
     val isLoggedIn by authRepository.isLoggedIn.collectAsStateWithLifecycle(initialValue = false)
     val scope = rememberCoroutineScope()
 
-    val managementItems = listOf(
-        SettingsDestination(
-            icon = Icons.Filled.Search,
-            title = "商家库",
-            subtitle = "搜索商家、查看评价",
-            onClick = onNavigateToEntity,
-        ),
-        SettingsDestination(
-            icon = Icons.Filled.Tune,
-            title = "群体分析",
-            subtitle = "城市餐饮偏好与价格带洞察",
-            onClick = onNavigateToPopulation,
-        ),
-        SettingsDestination(
-            icon = Icons.Filled.Search,
-            title = "搜索账单",
-            subtitle = "快速查找历史账单",
-            onClick = onNavigateToSearch,
-        ),
-        SettingsDestination(
-            icon = Icons.Filled.Category,
-            title = "分类管理",
-            subtitle = "管理收支分类",
-            onClick = onNavigateToCategory,
-        ),
-        SettingsDestination(
-            icon = Icons.Filled.AccountBalance,
-            title = "账户管理",
-            subtitle = "管理各类账户",
-            onClick = onNavigateToAccount,
-        ),
-        SettingsDestination(
-            icon = Icons.Filled.CloudSync,
-            title = "云同步",
-            subtitle = "数据云端同步",
-            onClick = onNavigateToSync,
-        ),
+    val ledgerItems = listOf(
+        SettingsDestination(Icons.Filled.Category, "分类管理", onNavigateToCategory),
+        SettingsDestination(Icons.Filled.AccountBalance, "账户管理", onNavigateToAccount),
+        SettingsDestination(Icons.Filled.ImportExport, "数据导入/导出", onNavigateToExport),
+        SettingsDestination(Icons.Filled.CloudSync, "云同步", onNavigateToSync),
     )
-
-    val preferenceItems = listOf(
-        SettingsDestination(
-            icon = Icons.Filled.Tune,
-            title = "个性化",
-            subtitle = "金额显隐等偏好",
-            onClick = onNavigateToPersonalization,
-        ),
-        SettingsDestination(
-            icon = Icons.Filled.Palette,
-            title = "主题设置",
-            subtitle = "明暗模式与配色",
-            onClick = onNavigateToTheme,
-        ),
-        SettingsDestination(
-            icon = Icons.Filled.ImportExport,
-            title = "数据导入/导出",
-            subtitle = "CSV 备份与恢复",
-            onClick = onNavigateToExport,
-        ),
-        SettingsDestination(
-            icon = Icons.Filled.Info,
-            title = "关于",
-            subtitle = "版本与产品信息",
-            onClick = onNavigateToAbout,
-        ),
+    val toolItems = listOf(
+        SettingsDestination(Icons.Filled.Search, "搜索账单", onNavigateToSearch),
+        SettingsDestination(Icons.Filled.Search, "商家库", onNavigateToEntity),
+        SettingsDestination(Icons.Filled.Tune, "群体分析", onNavigateToPopulation),
+    )
+    val otherItems = listOf(
+        SettingsDestination(Icons.Filled.Tune, "个性化", onNavigateToPersonalization),
+        SettingsDestination(Icons.Filled.Palette, "主题设置", onNavigateToTheme),
+        SettingsDestination(Icons.Filled.Info, "关于", onNavigateToAbout),
     )
 
     ResponsivePageContainer(
@@ -154,180 +94,158 @@ fun SettingsScreen(
         topPadding = 10.dp,
     ) {
         if (isLoggedIn) {
-            SettingsProfileCard(
+            AccountSummaryCard(
                 username = username,
                 avatarUri = avatarUri,
                 onClick = onNavigateToUserProfile,
                 onLogout = { scope.launch { authRepository.logout() } },
             )
         } else {
-            LocalAccountCard(onClick = onNavigateToLogin)
+            LoginEntryCard(onClick = onNavigateToLogin)
         }
 
-        ResponsiveSectionCard(
-            title = "账本工具",
-        ) {
-            SettingsActionList(items = managementItems)
-        }
-
-        ResponsiveSectionCard(
-            title = "个性与数据",
-        ) {
-            SettingsActionList(items = preferenceItems)
+        ResponsiveSectionCard {
+            SettingsLinkGroup(title = "账本", items = ledgerItems)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            SettingsLinkGroup(title = "工具", items = toolItems)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            SettingsLinkGroup(title = "外观与其他", items = otherItems)
         }
     }
 }
 
 @Composable
-private fun LocalAccountCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun SettingsLinkGroup(
+    title: String,
+    items: List<SettingsDestination>,
 ) {
-    ResponsiveSectionCard(
-        title = "账号",
-        subtitle = "本地记账模式无需注册登录",
-        modifier = modifier,
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = "如需登录账号或使用云同步，请前往登录 / 注册；服务器地址可在云同步页面填写。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
         )
-        OutlinedButton(onClick = onClick) {
-            Text("登录 / 注册")
+        items.forEachIndexed { index, item ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = item.onClick)
+                    .padding(vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = item.icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            if (index != items.lastIndex) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                    modifier = Modifier.padding(start = 36.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SettingsProfileCard(
+private fun AccountSummaryCard(
     username: String?,
     avatarUri: String?,
     onClick: () -> Unit,
     onLogout: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val profileCardColor = colorScheme.primaryContainer
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
-                contentDescription = buildProfileCardDescription(username = username)
-            }
-            .clickable(
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        shape = RoundedCornerShape(30.dp),
-        border = BorderStroke(1.dp, appOutlineVariant(lightAlpha = 0.86f, darkAlpha = 0.86f)),
-        colors = CardDefaults.cardColors(containerColor = colorScheme.surface),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(profileCardColor),
+    ResponsiveSectionCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            ProfileAvatar(
+                avatarUri = avatarUri,
+                fallbackLabel = username.orEmpty(),
+                modifier = Modifier.size(44.dp),
+                textStyle = MaterialTheme.typography.titleMedium,
+            )
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClick = onClick)
+                    .padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "点点记账",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colorScheme.onPrimaryContainer.copy(alpha = 0.84f),
-                        )
-                        Text(
-                            text = "个人中心",
-                            style = BrandTitleStyle,
-                            color = colorScheme.onPrimaryContainer,
-                        )
-                    }
-                    OutlinedButton(onClick = onLogout) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("退出")
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ProfileAvatar(
-                        avatarUri = avatarUri,
-                        fallbackLabel = username.orEmpty(),
-                        modifier = Modifier.size(56.dp),
-                        containerColor = colorScheme.onPrimaryContainer.copy(alpha = 0.14f),
-                        contentColor = colorScheme.onPrimaryContainer,
-                        textStyle = MaterialTheme.typography.titleLarge,
-                    )
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = username?.takeIf { it.isNotBlank() } ?: "未命名用户",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colorScheme.onPrimaryContainer,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = colorScheme.surface,
-                        ) {
-                            Text(
-                                text = "已登录",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = username ?: "已登录",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "已登录 · 点击查看个人资料",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onLogout) {
+                Text("退出")
             }
         }
     }
 }
 
 @Composable
-private fun SettingsActionList(
-    items: List<SettingsDestination>,
-    modifier: Modifier = Modifier,
+private fun LoginEntryCard(
+    onClick: () -> Unit,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        items.forEach { item ->
-            SettingsActionRow(
-                title = item.title,
-                subtitle = item.subtitle,
-                onClick = item.onClick,
-                leadingContent = {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = null,
-                    )
-                },
+    ResponsiveSectionCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.AccountCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "登录 / 注册",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "本地记账可直接使用；登录后开启云同步",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
             )
         }
     }
-}
-
-private fun buildProfileCardDescription(
-    username: String?,
-): String {
-    val name = username?.takeIf { it.isNotBlank() } ?: "未命名用户"
-    return "$name，打开个人资料"
 }

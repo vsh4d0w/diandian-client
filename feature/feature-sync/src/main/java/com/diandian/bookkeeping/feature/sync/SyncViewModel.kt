@@ -61,18 +61,6 @@ class SyncViewModel @Inject constructor(
         refreshStatus()
     }
 
-    fun onSmartSyncClick() {
-        viewModelScope.launch {
-            try {
-                syncManager.smartSync()
-            } catch (_: Exception) {
-                // SyncManager 已设置 SyncState.Error，这里只需捕获避免崩溃
-            } finally {
-                syncManager.refreshStatusSnapshot()
-            }
-        }
-    }
-
     fun onAdvancedSyncClick(direction: SyncDirection) {
         viewModelScope.launch {
             try {

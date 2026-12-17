@@ -29,7 +29,7 @@
 | 架构 | `app` + 11 个 `feature` + 6 个 `core` 多模块 |
 | 本地数据库 | Room `version=10`（新增实体/评价/ai_cache 表结构，M1-04） |
 | 统计 | 客户端 Room 本地聚合 |
-| 云同步 | 仅手动整库快照（本地上传云端 / 云端下载本地），无自动增量 |
+| 云同步 | WorkManager 自动增量同步；高级操作可手工覆盖云端或恢复本机（仅用于纠偏） |
 | 服务器地址 | 在「设置 → 云同步」页手动填写 IP 和端口，默认未配置 |
 | 测试机 | Pixel 3 / Android 12(API 31) / arm64 / 1080×2160 / 3.5GB / 未 root |
 | 构建产物 | Release APK：`app/build/outputs/apk/release/app-release.apk`（已签名，6.7 MB，M6-04） |
@@ -43,7 +43,7 @@
 - 分类、账户自定义 CRUD，默认分类初始化。
 - 关键词搜索、主题/配色（仅「橄榄绿」一套，v1.7.2 起）、关于页、应用更新。
 - CSV 导入导出。
-- 注册、登录、按用户隔离本地数据（`owner_uid`）、手动云备份（上传/下载整库快照）。
+- 注册、登录、按用户隔离本地数据（`owner_uid`）、自动增量云同步；高级操作可手工覆盖云端或恢复本机（仅用于纠偏）。
 - 打开即进入记账页；纯本地使用无需注册登录；「设置 → 云同步」页手动填写服务器 IP 和端口后，登录/注册与云同步才访问服务器。
 - 商家库：实体搜索/详情页（`feature-entity`，M2-03），设置页入口；记账页支持搜索并关联商家、选择餐段与用餐人数。
 - 评价：商家详情页可写评价（1–5 星、内容、标签），展示平均分/评价数/人均/Top 标签（M2-04）。
@@ -56,7 +56,7 @@
 | Room | 已升 `version=10` + `MIGRATION_9_10`（M1-04），含实体/评价/缓存表结构 | 已具备离线承接实体与评价的基础 | —— |
 | 统计 | 在客户端 Room 聚合 | 无法跨用户统计，大数据量卡顿 | 改服务端分析接口 + 客户端展示（M3–M4） |
 | 实体 / 洞察 | `feature-entity` 已建（M2-03，搜索/详情页）；`feature-insight` 未建 | 实体页入口与评价 UI 待 M2-04；无群体洞察页 | 新增模块并接入（M2–M5） |
-| 云同步 | 仅手动整库快照 | 无自动增量（设计上已关闭，保留快照） | 维持快照语义（M1–M3） |
+| 云同步 | 自动增量同步 + 高级整端覆盖/恢复 | 已上线 | —— |
 
 ### 2.4 迁移进度
 
@@ -101,7 +101,7 @@ adb -s 89RX0EB54 install -r app/build/outputs/apk/debug/app-debug.apk
 | `feature-settings` | 主题、导入导出、关于、用户资料 |
 | `feature-account` | 账户管理 |
 | `feature-category` | 分类管理 |
-| `feature-sync` | 云同步状态与手动同步 |
+| `feature-sync` | 云同步状态与高级操作 |
 | `feature-auth` | 登录与注册 |
 | `feature-entity` | 实体搜索/详情/评价（M2 已实现） |
 | `feature-insight` | 群体洞察（M4 已实现）；AI 报告/推荐页未接入（AI 服务接口可用） |
@@ -130,7 +130,7 @@ adb -s 89RX0EB54 install -r app/build/outputs/apk/debug/app-debug.apk
 
 - 核心表：`bills`、`categories`、`accounts`、`sync_records`，业务表均带 `owner_uid` 做用户隔离；规划新增实体/评价表（Room v10）。
 - 本地始终是第一落点：所有操作先写 Room，再通过同步推送到云端。
-- 手动同步页面支持「上传到云端」/「从云端下载」两种整库快照操作（对应服务端 `/api/sync/overwrite-cloud` 与 `/api/sync/restore-local`）。
+- 云同步由 WorkManager 自动执行，自动判断上传、拉取或合并；「云同步」页不提供手动同步按钮，仅保留「用本机覆盖云端」和「从云端恢复本机」两种高级操作。
 
 ---
 
