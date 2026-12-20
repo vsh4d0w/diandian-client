@@ -92,6 +92,14 @@ class AboutViewModel @Inject constructor(
                     )
                 )
                 _messages.emit("安装包下载完成")
+                if (updateRepository.canRequestPackageInstalls()) {
+                    // 下载校验通过后直接拉起系统安装界面，无需再点一次按钮。
+                    _launchIntent.emit(updateRepository.createInstallIntent(apkUri))
+                } else {
+                    // 未授予“安装未知应用”权限：先跳转系统设置，返回后仍可点击“安装更新”重试。
+                    _messages.emit("请先在系统设置中允许“安装未知应用”，再点击“安装更新”")
+                    _launchIntent.emit(updateRepository.createUnknownSourcesIntent())
+                }
             }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(
                     updateStatus = AboutUpdateStatus.Error(
