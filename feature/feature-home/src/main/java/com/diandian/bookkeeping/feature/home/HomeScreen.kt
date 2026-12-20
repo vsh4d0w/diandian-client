@@ -64,6 +64,7 @@ import com.diandian.bookkeeping.core.ui.theme.AppColors
 import com.diandian.bookkeeping.core.ui.theme.MonoAmountFontFamily
 import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceEnd
 import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceStart
+import com.diandian.bookkeeping.core.ui.theme.appYikeOverviewSurface
 import com.diandian.bookkeeping.core.ui.theme.appOutlineVariant
 import com.diandian.bookkeeping.core.ui.theme.appPageBackgroundEnd
 import com.diandian.bookkeeping.core.ui.theme.appPageBackgroundStart
@@ -263,7 +264,7 @@ private fun MonthlyHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(Brush.verticalGradient(listOf(palette.heroStart, palette.heroEnd)))
+            .background(appYikeOverviewSurface())
             .border(BorderStroke(1.dp, palette.heroOutline), RoundedCornerShape(28.dp))
             .pointerInput(canNavigateNext) {
                 var totalDrag = 0f

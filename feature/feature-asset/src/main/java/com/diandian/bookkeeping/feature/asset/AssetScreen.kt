@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -43,8 +42,7 @@ import com.diandian.bookkeeping.core.ui.component.topSafeDrawingPadding
 import com.diandian.bookkeeping.core.ui.theme.AppColors
 import com.diandian.bookkeeping.core.ui.theme.MonoAmountFontFamily
 import com.diandian.bookkeeping.core.ui.theme.accountIconColors
-import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceEnd
-import com.diandian.bookkeeping.core.ui.theme.appHeroSurfaceStart
+import com.diandian.bookkeeping.core.ui.theme.appYikeOverviewSurface
 import com.diandian.bookkeeping.core.ui.theme.appOutlineVariant
 import com.diandian.bookkeeping.core.ui.theme.appPageSurface
 
@@ -104,11 +102,7 @@ private fun AssetSummaryCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(appHeroSurfaceStart(), appHeroSurfaceEnd()),
-                    ),
-                ),
+                .background(appYikeOverviewSurface()),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),

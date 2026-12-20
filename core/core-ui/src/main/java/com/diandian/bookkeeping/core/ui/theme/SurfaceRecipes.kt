@@ -97,6 +97,19 @@ fun appHeroSurfaceEnd(
         darkAlpha = darkAlpha,
     )
 
+/**
+ * 参考一刻记账截图采样得到的概览卡纯色背景：
+ * 浅色 #E4EE95（账单/资产概览卡的浅橄榄黄），深色用 primaryContainer 深橄榄。
+ * 用于「账单概览」「资产概览」两处，替代原来的渐变色。
+ */
+@Composable
+fun appYikeOverviewSurface(): Color =
+    if (appUsesDarkSurface()) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        Color(0xFFE4EE95)
+    }
+
 @Composable
 fun appStatisticsChipTrack(
     lightAlpha: Float = 0.7f,
