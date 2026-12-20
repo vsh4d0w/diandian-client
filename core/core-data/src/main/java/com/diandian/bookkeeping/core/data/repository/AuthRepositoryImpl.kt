@@ -37,6 +37,7 @@ class AuthRepositoryImpl @Inject constructor(
                     phone = data.phone,
                     token = data.token,
                     marked = data.marked,
+                    refreshToken = data.refreshToken,
                 )
                 userScopedLocalDataManager.ensureUserDataScope(data.uid)
                 if (shouldResetSyncState) {
@@ -68,6 +69,7 @@ class AuthRepositoryImpl @Inject constructor(
                     phone = data.phone,
                     token = data.token,
                     marked = data.marked,
+                    refreshToken = data.refreshToken,
                 )
                 try {
                     if (hasLocalBills) {

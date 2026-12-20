@@ -30,6 +30,7 @@ class UserPreferences @Inject constructor(
     private val phoneKey = stringPreferencesKey("phone")
     private val avatarUriKey = stringPreferencesKey("avatar_uri")
     private val tokenKey = stringPreferencesKey("token")
+    private val refreshTokenKey = stringPreferencesKey("refresh_token")
     private val markedKey = booleanPreferencesKey("marked")
     private val isLoggedInKey = booleanPreferencesKey("is_logged_in")
     private val knownUidsKey = stringSetPreferencesKey("known_uids")
@@ -90,6 +91,23 @@ class UserPreferences @Inject constructor(
     fun getTokenSync(): String? {
         return runBlocking {
             context.userDataStore.data.first()[tokenKey]
+        }
+    }
+
+    fun getRefreshTokenSync(): String? {
+        return runBlocking {
+            context.userDataStore.data.first()[refreshTokenKey]
+        }
+    }
+
+    suspend fun saveTokens(token: String, refreshToken: String?) {
+        context.userDataStore.edit { prefs ->
+            prefs[tokenKey] = token
+            if (refreshToken.isNullOrBlank()) {
+                prefs.remove(refreshTokenKey)
+            } else {
+                prefs[refreshTokenKey] = refreshToken
+            }
         }
     }
 
@@ -189,6 +207,7 @@ class UserPreferences @Inject constructor(
         phone: String,
         token: String,
         marked: Boolean,
+        refreshToken: String? = null,
     ) {
         context.userDataStore.edit { prefs ->
             val previousUid = prefs[uidKey]
@@ -199,6 +218,11 @@ class UserPreferences @Inject constructor(
             prefs[tokenKey] = token
             prefs[markedKey] = marked
             prefs[isLoggedInKey] = true
+            if (refreshToken.isNullOrBlank()) {
+                prefs.remove(refreshTokenKey)
+            } else {
+                prefs[refreshTokenKey] = refreshToken
+            }
             if (previousUid != null && previousUid != uid) {
                 prefs.remove(avatarUriKey)
             }

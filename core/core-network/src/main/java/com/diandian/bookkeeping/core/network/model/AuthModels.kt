@@ -11,10 +11,15 @@ data class LoginRequest(
     val password: String,
 )
 
+data class RefreshRequest(
+    val refreshToken: String,
+)
+
 data class AuthResponse(
     val username: String,
     val phone: String,
     val uid: String,
     val token: String,
     val marked: Boolean = false,
+    val refreshToken: String? = null,
 )
