@@ -142,9 +142,13 @@ fun DiandianNavHost(
 
         // Detail screens (slide in from right)
         composable(
-            route = "bill?billId={billId}",
+            route = "bill?billId={billId}&presetAccountId={presetAccountId}",
             arguments = listOf(
                 navArgument("billId") {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                },
+                navArgument("presetAccountId") {
                     type = NavType.LongType
                     defaultValue = -1L
                 },
@@ -378,13 +382,19 @@ fun DiandianNavHost(
                     animationSpec = tween(ANIM_DURATION),
                 )
             },
-        ) {
+        ) { backStackEntry ->
+            val accountId = backStackEntry.arguments?.getLong("accountId") ?: -1L
             AccountBillsScreen(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
                 onBillItemClick = { billId ->
                     navController.navigate("bill_detail/$billId")
+                },
+                onAddBill = {
+                    navController.navigate("bill?billId=-1&presetAccountId=$accountId") {
+                        launchSingleTop = true
+                    }
                 },
             )
         }

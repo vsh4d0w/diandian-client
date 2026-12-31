@@ -45,6 +45,8 @@ class BillViewModel @Inject constructor(
     private val billId: Long = savedStateHandle.get<Long>("billId") ?: -1L
     val isEditMode: Boolean = billId > 0L
 
+    private val presetAccountId: Long = savedStateHandle.get<Long>("presetAccountId") ?: -1L
+
     private val _billType = MutableStateFlow(BillType.EXPENSE)
     val billType: StateFlow<BillType> = _billType.asStateFlow()
 
@@ -144,16 +146,18 @@ class BillViewModel @Inject constructor(
 
         val currentSelectedAccountId = _selectedAccountId.value
         val hasSelectedAccount = accountList.any { it.id == currentSelectedAccountId }
+        val defaultAccountId = accountList.firstOrNull { it.id == presetAccountId }?.id
+            ?: accountList.first().id
 
         when (type) {
             BillType.EXPENSE, BillType.INCOME -> {
                 if (currentSelectedAccountId <= 0L || !hasSelectedAccount) {
-                    _selectedAccountId.value = accountList.first().id
+                    _selectedAccountId.value = defaultAccountId
                 }
             }
             BillType.TRANSFER -> {
                 if (currentSelectedAccountId <= 0L || !hasSelectedAccount) {
-                    _selectedAccountId.value = accountList.first().id
+                    _selectedAccountId.value = defaultAccountId
                 }
                 val currentTargetId = _targetAccountId.value
                 val hasValidTarget = accountList.any { it.id == currentTargetId && it.id != _selectedAccountId.value }

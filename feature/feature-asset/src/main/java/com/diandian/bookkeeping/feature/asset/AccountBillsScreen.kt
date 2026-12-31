@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import com.diandian.bookkeeping.core.ui.component.SecondaryPageScaffold
 fun AccountBillsScreen(
     onNavigateBack: () -> Unit,
     onBillItemClick: (Long) -> Unit,
+    onAddBill: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: AccountBillsViewModel = hiltViewModel(),
 ) {
@@ -46,11 +49,26 @@ fun AccountBillsScreen(
         title = accountName,
         onNavigateBack = onNavigateBack,
         modifier = modifier,
+        floatingActionButton = {
+            if (uiState.account != null) {
+                FloatingActionButton(
+                    onClick = onAddBill,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "记一笔",
+                    )
+                }
+            }
+        },
     ) { padding ->
         ResponsiveLazyPageContainer(
             modifier = Modifier.padding(padding),
             maxContentWidth = 760.dp,
             topPadding = 10.dp,
+            bottomPadding = 88.dp,
         ) {
             item {
                 ResponsivePageContentWidth {
